@@ -80,7 +80,7 @@ try {
     ok('used/empty link says it was opened or taken back', true); await p.close(); }
 
   // 2. funded gift: card, close line, market state, eligibility gate, network log
-  const state = { lamports: 3_500_000, raw: 8_200_000n, usdc: 0n, symIdx: 0, sent: [] }; const log = [];
+  const state = { lamports: 4_600_000, raw: 8_200_000n, usdc: 0n, symIdx: 0, sent: [] }; const log = [];
   const p = await newPage(browser, state, log);
   await p.goto('http://127.0.0.1:3961/claim.html' + frag('AAPLx')); await p.waitForSelector('.gift-card', { timeout: 20000 });
   const t = await text(p);
@@ -120,14 +120,14 @@ try {
   await p.close();
 
   // 3. close hidden when the backup is missing (or disagrees), market closed text
-  const p2 = await newPage(browser, { lamports: 3_500_000, raw: 8_200_000n, usdc: 0n, symIdx: 0, sent: [] }, []);
+  const p2 = await newPage(browser, { lamports: 4_600_000, raw: 8_200_000n, usdc: 0n, symIdx: 0, sent: [] }, []);
   await p2.goto('http://127.0.0.1:3962/claim.html' + frag('AAPLx')); await p2.waitForSelector('.gift-card', { timeout: 20000 });
   const t2 = await text(p2);
   ok('close is hidden with "Close unavailable" when the backup copy is missing', /Close unavailable/.test(t2) && !/closed at/.test(t2));
   await p2.screenshot({ path: SHOTS + 'claim-no-close.png', fullPage: true }); await p2.close();
 
   // 4. S&P fund link
-  const p3 = await newPage(browser, { lamports: 3_500_000, raw: 5_000_000n, usdc: 0n, symIdx: 2, sent: [] }, []);
+  const p3 = await newPage(browser, { lamports: 4_600_000, raw: 5_000_000n, usdc: 0n, symIdx: 2, sent: [] }, []);
   await p3.goto('http://127.0.0.1:3961/claim.html' + frag('SPYx')); await p3.waitForSelector('.gift-card', { timeout: 20000 });
   ok('S&P fund card renders with its own name', /S&P 500 fund share/.test(await text(p3))); await p3.close();
 

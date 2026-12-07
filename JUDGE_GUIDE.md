@@ -2,10 +2,12 @@
 
 Live: https://strena.ochinimus.app · Repo: seekdaseek/strena · Track: Consumer Apps (Long Tail, CoinGecko x Superteam)
 
-**Status at the time of writing (Dec 7): deployed and health-checked, but no real mainnet gift has been made yet** (test wallet unfunded). Items marked PENDING below are filled in before submission; nothing here is claimed that has not been run.
+**Status (Dec 7): deployed and health-checked. No real-money mainnet gift has been made (NOT DONE: no funding).** The strongest proof without money is the full lifecycle on a mainnet fork, 19 of 19 checks: [docs/proof/fork-lifecycle.txt](docs/proof/fork-lifecycle.txt), with what it does and does not prove written at the top. Nothing here is claimed that has not been run.
+
+**Please send a real $5 gift yourself** (step 2 below, from your own wallet to a friend or to a second wallet of yours) and open the link: that is the one test we could not run with real money. You can return it to yourself after 14 days.
 
 ## 3-minute path
-1. **See a gift as the receiver.** Open a gift link (PENDING: real gift links are added here once mainnet gifts exist). You land on a plain card: "0.082 of an Apple share, worth $28.68", the stock's last close with its date, whether the market is open, a 30-day chart, "Data by CoinGecko". No crypto words, no wallet needed to look. Tick the eligibility box to enable Keep, Move it, or Turn it into dollars.
+1. **See a gift as the receiver.** Open a gift link: make one yourself in step 2 (no sample real-money link exists; see the fork proof). You land on a plain card: "0.082 of an Apple share, worth $28.68", the stock's last close with its date, whether the market is open, a 30-day chart, "Data by CoinGecko". No crypto words, no wallet needed to look. Tick the eligibility box to enable Keep, Move it, or Turn it into dollars.
 2. **Send one yourself.** Open https://strena.ochinimus.app with a Solana wallet (Phantom, Solflare, Backpack; Seed Vault on Android). Pick Apple, Nvidia or the S&P 500 fund, $5 to $50, press "Check the price". You see what your friend gets, the price difference against CoinGecko, the deposit and fee budget, and who may receive it (not US, UK, Canada, Australia, sanctioned places). Tick, sign, copy the link, open it in a private window.
 3. **Get it back.** "My gifts" rebuilds your gift keys from one wallet signature (domain-bound to strena.ochinimus.app) and can return an unclaimed gift after 14 days.
 

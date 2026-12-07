@@ -44,7 +44,8 @@ COINGECKO_API_KEY=... CLOSE_DB=... npm run test:browser   # 31 headless-Chrome c
 - `/opt/strena/.env`: see `env.example.txt` (PORT 3049, key, `CLOSE_DB`, `RPC_URL` public). PM2 `strena` runs `server/main.js` with `--env-file`; PM2 `strena-tunnel` runs a dedicated cloudflared tunnel (`strena.yml`) to `127.0.0.1:3049`. Env changes: `pm2 delete` + `pm2 start` + `pm2 save`, never restart. Run the entry through `main.js`: under PM2 an "am I the main module" check never fires.
 - cron `*/15 * * * * /opt/strena/ops/refresh-close.sh` writes the pegwatch `.backup` copy the server reads.
 - Health: `node ops/deploy-check.mjs [url]` checks `/api/health`, three CoinGecko-backed value routes, the Jupiter proxy, the RPC allowlist, headers and that the bundle is the production one. It exits 1 and prints FAIL lines on any problem.
-- Real-money test: `node scripts/mainnet-gift.mjs --init`, fund the printed address, dry run, then `--execute` (4 gifts of $5: send, keep, swap, refund). Default is a dry run.
+- Fork proof (no money): `node scripts/fork-prep.mjs <dir>/fork-accounts.json` then `scripts/fork-run.sh <dir> <dir>/proof.txt` (needs solana-test-validator, network for the snapshot and Jupiter quotes).
+- Real-money test (not done): `node scripts/mainnet-gift.mjs --init`, fund the printed address, dry run, then `--execute` (4 gifts of $5: send, keep, swap, refund). Default is a dry run.
 
 ## Tests
 - `npm test`: multiplier display against today's values, amounts at 6 and 8 decimals, impostor rejection, close sanity band at 3%, market clock (weekend shows Friday), fragment parsing, transaction shapes (fee payer, account closing, rent to giver), refund refused after claim or while young, RPC and Jupiter proxy allowlists, rate limit, close reader.
@@ -59,9 +60,9 @@ COINGECKO_API_KEY=... CLOSE_DB=... npm run test:browser   # 31 headless-Chrome c
 - The issuer (Backed) holds pause, freeze and permanent-delegate powers over every xStock.
 
 ## Not proven yet
-- No real mainnet gift has been funded, claimed, kept, swapped or refunded (test giver unfunded; `scripts/mainnet-gift.mjs` is written and dry-run only so far).
-- A close that differs from the current price by more than 3% is hidden, which also hides a genuine Monday move (NVDAx on Dec 7: Friday close 138.63, now about 130). Under review. Everything above is mocked chain, local validator or simulation.
-- Swap to dollars and the mainnet Token-2022 account rent (estimated 0.00156 SOL) are untested on mainnet.
+- **The real mainnet gift is NOT DONE.** No real gift has been funded, claimed, kept, swapped or refunded with real money: the test giver is unfunded and no funding is available. `scripts/mainnet-gift.mjs` stays ready (dry run by default, `--execute` spends) in case funding appears before Dec 15.
+- What was run instead: the full lifecycle on a mainnet fork, 19 of 19 checks, every transaction with balances before and after in [docs/proof/fork-lifecycle.txt](docs/proof/fork-lifecycle.txt) (fund by swap, claim, Keep, Send, Turn into USDC, Refund, refund after claim and after Keep refused). The proof file states what a fork does and does not prove: it is real instruction logic against real cloned mint and route state, not real wallets, live liquidity, issuer pauses or a real person claiming.
+- Close sanity (fixed): the close is compared with the onchain price at the close time, so a real Monday move (NVDAx on Dec 7) is shown.
 - Wallet determinism: giver gift keys rely on the wallet returning the same `signMessage` signature each time (true for ed25519 in Phantom, Solflare, Backpack by design; untested here). MWA/Seed Vault path untested on a device.
 - The 14-day return rule is enforced by this site, not on chain: the giver's wallet can always rebuild the key. A modified client could return earlier. After Keep, Send or Swap the gift key no longer holds anything.
 - Weekend behaviour on the claim card is tested by unit tests of the clock and by the closed-market text on a Monday premarket, not yet captured on a real weekend.

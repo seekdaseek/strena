@@ -24,3 +24,11 @@ Evidence scripts here: g1.mjs (mint extensions), g2.mjs (Jupiter vs CoinGecko, r
 - deploy-check.mjs passes live (26 checks) and FAILS (exit 1) against a keyless local server (positive control).
 - Observed: NVDAx close hidden Dec 7 because it moved >3% from Friday (138.63 -> ~130.4); legit move hidden by the approved rule. Proposed: compare the close with the onchain tick AT close time instead. Not changed.
 - Mainnet test: scripts/mainnet-gift.mjs, dry run only. natX is a Seed Vault wallet (no key on disk), so funding goes to a disposable giver address (~/.config/strena-test/giver.json, mode 600), needs ~0.35 SOL.
+
+## Dec 7 2026 ~16:30 UTC, AUDIT F1/F2 fixed, fork lifecycle, real gift marked NOT DONE
+- F1 close sanity vs onchain price at close time; F2 health reports trace, deploy check asserts it off (pushed earlier, deployed).
+- Real mainnet gift: NOT DONE, no funding (cj7 and service wallets off-limits). Replaced by fork proof: solana-test-validator with cloned mainnet accounts (surfpool not installed, no third-party download), slot warped to 480000000, Whirlpool-only routes, airdropped SOL only. 19/19 PASS, docs/proof/fork-lifecycle.txt.
+- Real bugs the fork found: (1) CLAIM_LAMPORTS 3.5M too small for Turn into USDC (Jupiter creates a USDC account for the gift key + ours): now 4.6M; (2) that Jupiter account is closed back to the gift key in the same tx; (3) receiver-owned link must take its deposit back itself (rentRecipient), else the key ends under rent exemption.
+- Fork-only: kept key airdropped SOL before sending onward (a real receiver must add SOL).
+- Housekeeping: disk hit 98%; deleted only my own scratch fork ledger in the session scratchpad.
+- Needs redeploy: web bundle + lib/core.js carry CLAIM_LAMPORTS 4.6M (not yet deployed).

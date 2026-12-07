@@ -4,7 +4,7 @@ import { Keypair, SystemProgram, PublicKey } from '@solana/web3.js';
 import { TOKEN_2022_PROGRAM_ID } from '@solana/spl-token';
 import { STOCKS, CLAIM_LAMPORTS, KEY_DOMAIN, hostAllowed } from '../lib/core.js';
 import {
-  deriveMaster, deriveClaimKeypair, buildSendTx, buildRefundTx, buildSweepTx, buildFundTx, refundDecision, GIFT_KEY_MESSAGE, ataOf, tokenAmountOf, FEE_PER_SIG,
+  deriveMaster, deriveClaimKeypair, buildSendTx, buildRefundTx, buildSweepTx, buildFundTx, rentRecipient, refundDecision, GIFT_KEY_MESSAGE, ataOf, tokenAmountOf, FEE_PER_SIG,
 } from '../lib/tx.js';
 
 const conn = { getLatestBlockhash: async () => ({ blockhash: '11111111111111111111111111111111', lastValidBlockHeight: 1 }) };
@@ -86,4 +86,9 @@ test('token amount is read from the shared base layout (classic and Token-2022 a
   assert.equal(tokenAmountOf({ data: d }), 123_456_789n);
   assert.equal(tokenAmountOf(null), null);
   assert.equal(tokenAmountOf({ data: Buffer.alloc(10) }), null);
+});
+
+test('deposit recipient: giver for a gift link, the link itself for a receiver-owned link (fork finding)', () => {
+  assert.equal(rentRecipient('g', giver, claim).toBase58(), giver.toBase58());
+  assert.equal(rentRecipient('w', giver, claim).toBase58(), claim.toBase58());
 });

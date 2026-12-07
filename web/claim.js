@@ -1,6 +1,6 @@
 import { Keypair } from '@solana/web3.js';
 import { STOCKS, USDC_MINT, parseFragment, buildFragment, shares, valueUsd, fmtShares, fmtUsd, REFUND_DAYS, toBaseUnits, fromBaseUnits, nyParts } from '../lib/core.js';
-import { ataOf, holdings, buildSendTx, buildKeepTx, buildSweepTx, buildSwapTx, buildSendUsdcTx, jupLookupTables } from '../lib/tx.js';
+import { ataOf, holdings, buildSendTx, rentRecipient, buildKeepTx, buildSweepTx, buildSwapTx, buildSendUsdcTx, jupLookupTables } from '../lib/tx.js';
 import { $, el, conn, api, b58, keypairFromSecret, jupQuote, jupSwapIx, keySendTx, listWallets, connectWallet, short, ELIGIBILITY_TEXT, PublicKey } from './common.js';
 
 const root = $('#app');
@@ -107,10 +107,10 @@ async function doSend(kind, addr) {
     let dest; try { dest = new PublicKey(addr); if (!PublicKey.isOnCurve(dest.toBytes())) throw 0; } catch { throw new Error('That does not look like an account address. Use the button for your wallet, or paste the address.'); }
     if (dest.equals(kp.publicKey)) throw new Error('That is this link itself.');
     busy('Sending…');
-    const rt = rentTo() ?? dest;
+    const rt = rentRecipient(link.kind, link.giver, kp.publicKey);
     const built = kind === 'usdc' ? await buildSendUsdcTx(conn, { owner: kp.publicKey, dest, rawAmount: S.usdc.raw, rentTo: rt }) : await buildSendTx(conn, { claim: kp.publicKey, sym, rawAmount: S.stock.raw, dest, rentTo: rt });
     await keySendTx(kp, built);
-    await leftoverTo(rentTo() ?? dest).catch(() => {});
+    await leftoverTo(link.kind === 'g' ? new PublicKey(link.giver) : dest).catch(() => {});
     out(el('p', { class: 'ok' }, 'Sent to ' + short(dest.toBase58()) + '. It is in your account now.'));
     document.querySelectorAll('.act').forEach((b) => (b.disabled = true));
   } catch (e) { out(el('p', { class: 'warn' }, e.message)); }
