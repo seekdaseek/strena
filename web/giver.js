@@ -1,7 +1,9 @@
-import { STOCKS, USDC_MINT, WSOL_MINT, MIN_GIFT_USD, MAX_GIFT_USD, MAX_LOSS_PCT, REFUND_DAYS, CLAIM_LAMPORTS, shares, valueUsd, fmtShares, fmtUsd, buildFragment, symbolForMint } from '../lib/core.js';
+import { STOCKS, USDC_MINT, WSOL_MINT, MIN_GIFT_USD, MAX_GIFT_USD, KEY_DOMAIN, hostAllowed, MAX_LOSS_PCT, REFUND_DAYS, CLAIM_LAMPORTS, shares, valueUsd, fmtShares, fmtUsd, buildFragment, symbolForMint } from '../lib/core.js';
 import { GIFT_KEY_MESSAGE, deriveMaster, deriveClaimKeypair, ataOf, buildFundTx, buildRefundTx, jupLookupTables, holdings, refundDecision } from '../lib/tx.js';
 import { $, el, conn, api, b58, jupQuote, jupSwapIx, listWallets, onWalletsChange, connectWallet, signMessage, walletSendTx, short, ELIGIBILITY_TEXT, PublicKey } from './common.js';
 
+/* eslint-disable no-undef */
+const DEV_HOSTS = typeof STRENA_DEV_HOSTS === 'undefined' ? [] : STRENA_DEV_HOSTS; // empty in the production build
 const S = { session: null, master: null, sym: 'AAPLx', usd: 20, pay: 'USDC', ctx: null, quote: null, busy: false };
 const ATA_RENT_LAMPORTS = 1_560_000; // Token-2022 account with the xStock extensions (about 179 bytes); shown as an estimate
 
@@ -77,8 +79,10 @@ function stepCheck() {
 
 async function ensureMaster() {
   if (S.master) return S.master;
-  const sig = await signMessage(S.session, GIFT_KEY_MESSAGE(S.session.address));
-  S.master = await deriveMaster(sig);
+  if (!hostAllowed(location.host, { devHosts: DEV_HOSTS })) throw new Error(`For your safety strena only asks for this signature on ${KEY_DOMAIN}. You are on ${location.host}. Go to https://${KEY_DOMAIN}.`);
+  const msg = GIFT_KEY_MESSAGE(S.session.address);
+  const sig = await signMessage(S.session, msg);
+  S.master = await deriveMaster(sig, msg);
   return S.master;
 }
 const nextIndex = () => Number(localStorage.getItem('strena:next:' + S.session.address) || 0);

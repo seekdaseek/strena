@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Keypair, SystemProgram, PublicKey } from '@solana/web3.js';
 import { TOKEN_2022_PROGRAM_ID } from '@solana/spl-token';
-import { STOCKS, CLAIM_LAMPORTS } from '../lib/core.js';
+import { STOCKS, CLAIM_LAMPORTS, KEY_DOMAIN, hostAllowed } from '../lib/core.js';
 import {
-  deriveMaster, deriveClaimKeypair, buildSendTx, buildRefundTx, buildSweepTx, buildFundTx, refundDecision, ataOf, tokenAmountOf, FEE_PER_SIG,
+  deriveMaster, deriveClaimKeypair, buildSendTx, buildRefundTx, buildSweepTx, buildFundTx, refundDecision, GIFT_KEY_MESSAGE, ataOf, tokenAmountOf, FEE_PER_SIG,
 } from '../lib/tx.js';
 
 const conn = { getLatestBlockhash: async () => ({ blockhash: '11111111111111111111111111111111', lastValidBlockHeight: 1 }) };
@@ -21,6 +21,23 @@ test('gift keys derive deterministically from one wallet signature; each index d
   assert.notEqual(a.publicKey.toBase58(), b.publicKey.toBase58());
   const other = await deriveMaster(new Uint8Array(64).fill(9));
   assert.notEqual((await deriveClaimKeypair(other, 0)).publicKey.toBase58(), a.publicKey.toBase58());
+});
+test('keys are domain-bound: same signature under another domain or version derives different keys', async () => {
+  const sig = new Uint8Array(64).map((_, i) => i + 5), w = 'ASCQRp616JVQKMpynYfcPVdKPext719WUf7CuFcnnatX';
+  const real = await deriveMaster(sig, GIFT_KEY_MESSAGE(w));
+  const fake = await deriveMaster(sig, GIFT_KEY_MESSAGE(w, 'strena-ochinimus.app'));
+  const v2 = await deriveMaster(sig, GIFT_KEY_MESSAGE(w, KEY_DOMAIN, 2));
+  const pub = async (m) => (await deriveClaimKeypair(m, 0)).publicKey.toBase58();
+  assert.notEqual(await pub(real), await pub(fake));
+  assert.notEqual(await pub(real), await pub(v2));
+  assert.equal(await pub(real), await pub(await deriveMaster(sig, GIFT_KEY_MESSAGE(w))));
+  const m = GIFT_KEY_MESSAGE(w);
+  assert.ok(m.startsWith('strena.ochinimus.app wants you to sign') && m.includes('derive gift keys, never sign this anywhere else') && m.includes('Version: 1') && m.includes(w));
+});
+test('the giver page only asks for the signature on the real domain', () => {
+  assert.equal(hostAllowed('strena.ochinimus.app'), true);
+  for (const h of ['strena.ochinimus.app.evil.com', 'strena-ochinimus.app', 'evil.com', 'sub.strena.ochinimus.app', 'STRENA.ochinimus.app', 'localhost:3000', '']) assert.equal(hostAllowed(h), false, h);
+  assert.equal(hostAllowed('127.0.0.1:3961', { devHosts: ['127.0.0.1:3961'] }), true); // dev builds only
 });
 test('send: gift key pays, creates the destination account, transfers, closes the gift account back to the giver', async () => {
   const { tx } = await buildSendTx(conn, { claim, sym: 'AAPLx', rawAmount: 14_334_000n, dest, rentTo: giver });

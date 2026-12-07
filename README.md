@@ -47,6 +47,12 @@ VPS deploy: `/opt/strena`, PM2 name `strena` (delete + start + save), own Cloudf
 - `node test/localnet.mjs`: fresh-keypair transfer on a local validator with a Token-2022 mint carrying the xStock extensions (permanent delegate, freeze authority, pausable, default state initialized, scaled UI amount 1.0038): receive, hold, Send, Keep, refund, refund-after-claim refused, 12 checks.
 - `node test/simulate-fund.mjs`: the real fund transaction simulated on mainnet (nothing signed) with a stand-in account: swap delivers the quoted amount into a fresh key's account, 3 of 3.
 
+## Security notes
+- **Gift key derivation is domain-bound.** The giver signs one SIWS-style message: `strena.ochinimus.app wants you to sign this message ... Purpose: derive gift keys, never sign this anywhere else ... Version: 1`. The master key is `sha256("strena-master" + message + signature)`, so the same signature under another domain or version derives different keys (tested). The giver page refuses to request the signature unless `location.host` is exactly `strena.ochinimus.app` (the production bundle has no dev hosts; `npm run build:dev` is for tests only and must not be deployed).
+- **Phishing risk, stated plainly.** That signature is the master secret for every gift link you have sent. A look-alike site that gets you to sign the same message text (with the real domain in it) and keeps the signature can rebuild your gift keys and take unclaimed gifts. Check the address bar says `strena.ochinimus.app`, and never sign this message anywhere else. A signed gift link is bearer money: whoever holds the link owns the gift.
+- The link key lives only in the URL fragment; the server, its logs and referrers never see it (tested with a positive control). A browser extension or a shared screen can still read it.
+- The issuer (Backed) holds pause, freeze and permanent-delegate powers over every xStock.
+
 ## Not proven yet
 - No real mainnet gift has been funded, claimed, kept, swapped or refunded (test wallet unfunded). Everything above is mocked chain, local validator or simulation.
 - Swap to dollars and the mainnet Token-2022 account rent (estimated 0.00156 SOL) are untested on mainnet.

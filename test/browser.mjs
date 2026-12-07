@@ -156,6 +156,11 @@ try {
   await g.click('#eligGiver');
   ok('ticking unlocks the pay button (loss is under the 2% cap)', !(await g.$eval('#payBtn', (b) => b.disabled)));
   await g.screenshot({ path: SHOTS + 'giver-quote.png', fullPage: true });
+  // wrong domain (3962 is not a dev host and not strena.ochinimus.app): the key signature must not even be requested
+  await g.goto('http://127.0.0.1:3962/'); await g.waitForSelector('.wallet'); await g.click('.wallet'); await g.waitForSelector('.pill.ok');
+  await g.evaluate(() => [...document.querySelectorAll('button')].find((b) => b.textContent === 'Find my gifts').click());
+  await g.waitForFunction(() => /only asks for this signature on strena\.ochinimus\.app/.test(document.querySelector('#toast')?.textContent || ''), { timeout: 8000 });
+  ok('giver page refuses to request the key signature off the real domain', true);
   await g.close();
 } finally { await browser.close(); s1.kill(); s2.kill(); }
 console.log(`\n${pass} browser checks passed`);

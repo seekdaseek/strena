@@ -6,9 +6,10 @@
   "description": "Give a friend a slice of a real stock as a link.",
   "scripts": {
     "build": "node build.mjs",
+    "build:dev": "STRENA_DEV=1 node build.mjs",
     "start": "node server/server.js",
     "test": "node --test test/*.test.js",
-    "test:browser": "node test/browser.mjs"
+    "test:browser": "STRENA_DEV=1 node build.mjs && node test/browser.mjs"
   },
   "dependencies": {
     "@solana-mobile/wallet-standard-mobile": "^0.7.1",
