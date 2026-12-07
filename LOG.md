@@ -8,3 +8,10 @@ Evidence scripts here: g1.mjs (mint extensions), g2.mjs (Jupiter vs CoinGecko, r
 - G3 RWA: covers apple, nvidia, spdr-s-p-500-etf-trust (NOT id "spy"). Only tokenized prices; NO underlying close. Underlying close must come from elsewhere.
 - G4 xstocks.fi live (home + /documents/xstocks-terms-of-service.pdf s1.3).
 - G5 natX 0 SOL, 0 USDC. PENDING-HIM.
+
+## Dec 7 2026 ~15:00-15:40 UTC, Step 2 build (approved with 7 conditions)
+- Built lib/ (core, tx), server/ (CG proxy, RPC+Jupiter allowlists, close reader, rate limit), web/ (giver, claim), public/, ops/refresh-close.sh. Commit 1a9293c, pushed to private seekdaseek/strena.
+- Tests: npm test 23/23; browser 30/30 (incl. wire-log secret check with positive control); localnet 12/12; mainnet fund simulation 3/3 (nothing sent).
+- Deviations from the conditions (reported): (a) devnet faucet rate limited -> local validator with same extensions; (b) Keep migrates to a new key instead of leaving funds in the gift account, otherwise the giver could still refund a kept gift; old deposit returns to giver; (c) close label uses the listing exchange (SPY = NYSE Arca) instead of always "Nasdaq"; (d) 16:00 ET close = first pegwatch tick at/after 16:00 ET (pegwatch has no tick exactly at the official close), 0.05% from Yahoo on Dec 4.
+- Not done: mainnet gifts (natX unfunded), weekend capture (Dec 12-13), deploy (Step 4), MWA on device.
+- Housekeeping: killed local validator, removed ledger. One `pkill -f "node server/server.js"` was used on the Mac to free a port; it could have matched another local node process with the same command line (none seen running afterwards).
