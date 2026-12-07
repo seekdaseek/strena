@@ -88,6 +88,7 @@ try {
   ok('card shows dollar value', /worth\s*\$\d+\.\d\d/.test(t));
   ok('card shows the Nasdaq close with its date and source', /closed at \$345\.71 on Nasdaq on Friday, Dec 4/.test(t) && /Nasdaq close via Alpaca/.test(t));
   ok('card shows CoinGecko attribution', /Data by CoinGecko/.test(t));
+  ok('buffer line is worded exactly, with a dollar amount, and never says twice', /This link also carries about \$\d+\.\d\d for fees, so you can move it to your own wallet, or sell it and send the dollars, without buying anything\./.test(t) && !/twice/.test(t));
   ok('card has a 30-day chart', (await p.$$('svg.spark path')).length === 1);
   ok('first screen has no crypto words', !/\b(wallet|token|blockchain|crypto|solana|SOL|USDC|mint)\b/i.test((await p.evaluate(() => document.querySelector('.gift-card').innerText))));
   ok('actions are disabled until the eligibility tick', await p.$$eval('.act', (bs) => bs.every((b) => b.disabled)));

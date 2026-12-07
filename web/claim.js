@@ -55,7 +55,6 @@ function view() {
         el('p', { class: 'market ' + v.market }, v.market === 'open' ? 'The stock market is open now.' : `The stock market is shut right now. The value above is the latest price of this digital version, which trades all weekend and will move when Wall Street opens${v.close ? ' (last close shown above)' : ''}.`),
         chartSvg(v.chart30), v.chart30?.length ? el('p', { class: 'muted small' }, '30 days') : '',
         el('p', { class: 'muted small' }, 'Data by CoinGecko'),
-        el('p', { class: 'muted small', id: 'buffer' }, `This link also carries about ${fmtUsd((S.h.lamports / 1e9) * (v.solUsd || 0))} for transfer fees, so you do not need to buy anything. It is enough to move or sell this at least twice.`),
       ));
   }
   if (S.usdc?.raw > 0n) kids.push(el('section', { class: 'card' }, el('h2', {}, 'Dollars: ' + fromBaseUnits(S.usdc.raw, 6) + ' USDC'), el('p', { class: 'muted small' }, 'A digital dollar that always equals one US dollar.')));
@@ -67,7 +66,8 @@ function view() {
       raw > 0n ? el('button', { class: 'act', disabled: true, onclick: () => sendForm('stock') }, 'Move it to my own account') : '',
       raw > 0n ? el('button', { class: 'act', disabled: true, onclick: swap }, 'Turn it into dollars') : '',
       S.usdc?.raw > 0n ? el('button', { class: 'act', disabled: true, onclick: () => sendForm('usdc') }, 'Send the dollars out') : ''),
-    el('p', { class: 'muted small' }, link.kind === 'g' ? `If nobody opens it, the sender can take it back after ${REFUND_DAYS} days. “Keep it” creates a new private link that only you hold; the sender can no longer reach it. The small network-fee money in the link (shown above) moves with it, so you never need to buy any.` : 'This link is your account. Anyone who has it can spend what is in it. Keep it private.'),
+    el('p', { class: 'muted small', id: 'buffer' }, `This link also carries about ${fmtUsd((S.h.lamports / 1e9) * (v.solUsd || 0))} for fees, so you can move it to your own wallet, or sell it and send the dollars, without buying anything.`),
+    el('p', { class: 'muted small' }, link.kind === 'g' ? `If nobody opens it, the sender can take it back after ${REFUND_DAYS} days. “Keep it” creates a new private link that only you hold; the sender can no longer reach it. The fee money in the link moves with it.` : 'This link is your account. Anyone who has it can spend what is in it. Keep it private.'),
     el('div', { id: 'out' })));
   say(...kids);
 }

@@ -1,0 +1,1 @@
+claim-card-live.png: the live claim page at https://strena.ochinimus.app with live CoinGecko value, close and chart. The gift itself (0.082 AAPLx, 0.0046 SOL) is a mock at /rpc because no real gift exists. Made by scripts/live-card-shot.mjs on 2026-12-07.
