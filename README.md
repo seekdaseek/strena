@@ -1,0 +1,60 @@
+# strena
+
+Give a friend $5 to $50 of Apple, Nvidia or an S&P 500 fund as a link. Your friend opens it in any browser, sees what it is worth checked against the real stock, and keeps it, moves it, or turns it into dollars. They need no app and no crypto knowledge to open it. Unclaimed gifts can be returned to the giver.
+
+Built for the CoinGecko x Superteam Long Tail hackathon, Consumer Apps track. The gift is an xStock (a Solana token that tracks a US stock, issued by Backed).
+
+> **Who may hold xStocks.** Not available to people in the United States, the United Kingdom, Canada or Australia, or in sanctioned places, and not to US persons. The issuer (Backed) can pause, freeze or take back tokens in any account, so a gift can be stopped by the issuer. Issuer terms apply. This is a gift of a digital token that tracks a stock, not the share, and not financial advice. Both the giver (before paying) and the receiver (before opening) must confirm this.
+
+## How it works
+1. Giver connects a Solana wallet (Wallet Standard: Phantom, Solflare, Backpack; Seed Vault through Mobile Wallet Adapter on Android), picks a stock and $5 to $50, pays in SOL or USDC.
+2. One transaction: Jupiter swaps the payment into the xStock, delivered straight into a fresh gift account, plus a small SOL budget so the receiver needs no SOL.
+3. The gift key lives only in the link, after the `#`. Browsers never send the fragment, so the server never sees or stores it (tested, below).
+4. Receiver sees "0.082 of an Apple share, worth $28.68, Apple closed at $345.71 on Nasdaq on Friday". They tick the eligibility box, then: **Keep it** (moves to a brand new key only they hold, so the giver can no longer reach it), **Move it to my own account**, or **Turn it into dollars**.
+5. The giver's page rebuilds every gift key from one wallet signature (`signMessage`, deterministic), lists unclaimed gifts, and returns one after 14 days. Nothing is custodial and nothing is stored on the server.
+
+## How CoinGecko API is used (server only, the key never reaches the browser)
+- `/onchain/simple/networks/solana/token_price/{mints}`: the token price behind every value shown and the price check the giver sees before paying (quote vs CoinGecko price; refused above 2%).
+- `/rwas/{id}/market_chart` (apple, nvidia, spdr-s-p-500-etf-trust): 30-day tokenized price chart on the claim card.
+- `/simple/price` (SOL): converts SOL payments and costs to dollars.
+- CoinGecko RWA does not carry the underlying stock's last close. The close comes from Alpaca prices logged by our own pegwatch collector (see below) and is labelled "Nasdaq close via Alpaca", never CoinGecko.
+- "Data by CoinGecko" appears on the claim card, the quote and every footer.
+
+## How Solana is used
+- Token-2022 xStock mints, pinned in `lib/core.js` (same-symbol impostor mints are rejected everywhere).
+- Scaled UI amount: shown shares = raw / 1e8 x the mint's live multiplier, read from the mint on chain (today AAPLx 1.0038, NVDAx 1.0028, SPYx 1.0075). The CoinGecko/Jupiter price is per raw token, so value = raw x price.
+- Jupiter swap straight into the gift account; Wallet Standard connect, `signMessage` and `signTransaction`; Mobile Wallet Adapter for Android/Seed Vault.
+- Closing emptied token accounts returns the rent deposit; leftover SOL is swept; refunds are one transaction signed by the giver and the re-derived gift key.
+
+## The underlying close
+Rule (`server/close.js`): the first pegwatch tick at or after 16:00 ET (within 10 minutes) on a trading day whose previous tick is tagged `open`, source `alpaca`. It is read only from a `.backup` copy of the pegwatch database refreshed every 15 minutes (`ops/refresh-close.sh`); the server never opens the live DB. The close is shown only if it agrees within 3% with CoinGecko price / multiplier, otherwise the card says "Close unavailable". Early-close days return nothing. On Dec 4 it gave AAPL 345.71; Yahoo's regular-market price at the same second was 345.87 (0.05% apart).
+
+## Run it
+```
+npm install
+npm run build                     # bundles web/ into public/app
+export COINGECKO_API_KEY=...      # your own key; see env.example.txt
+export CLOSE_DB=/path/to/pegwatch.backup.db   # optional; without it the card says "Close unavailable"
+npm start                         # http://127.0.0.1:3050 (set PORT to change)
+npm test                          # 23 unit and server tests, no network needed
+COINGECKO_API_KEY=... CLOSE_DB=... npm run test:browser   # 30 headless-Chrome checks (needs Google Chrome)
+```
+VPS deploy: `/opt/strena`, PM2 name `strena` (delete + start + save), own Cloudflare tunnel, cron for `ops/refresh-close.sh`.
+
+## Tests
+- `npm test`: multiplier display against today's values, amounts at 6 and 8 decimals, impostor rejection, close sanity band at 3%, market clock (weekend shows Friday), fragment parsing, transaction shapes (fee payer, account closing, rent to giver), refund refused after claim or while young, RPC and Jupiter proxy allowlists, rate limit, close reader.
+- `npm run test:browser`: damaged, impostor and used links; value card; eligibility gating; Keep flow; **the link never leaves the fragment**: the server logs every raw request line, referer and header and the test asserts neither the old nor the new key appears (a positive control deliberately leaks a key and proves the check catches it); no third-party requests; nothing in local storage; minimum $5; quote, price difference and eligibility shown before paying.
+- `node test/localnet.mjs`: fresh-keypair transfer on a local validator with a Token-2022 mint carrying the xStock extensions (permanent delegate, freeze authority, pausable, default state initialized, scaled UI amount 1.0038): receive, hold, Send, Keep, refund, refund-after-claim refused, 12 checks.
+- `node test/simulate-fund.mjs`: the real fund transaction simulated on mainnet (nothing signed) with a stand-in account: swap delivers the quoted amount into a fresh key's account, 3 of 3.
+
+## Not proven yet
+- No real mainnet gift has been funded, claimed, kept, swapped or refunded (test wallet unfunded). Everything above is mocked chain, local validator or simulation.
+- Swap to dollars and the mainnet Token-2022 account rent (estimated 0.00156 SOL) are untested on mainnet.
+- Wallet determinism: giver gift keys rely on the wallet returning the same `signMessage` signature each time (true for ed25519 in Phantom, Solflare, Backpack by design; untested here). MWA/Seed Vault path untested on a device.
+- The 14-day return rule is enforced by this site, not on chain: the giver's wallet can always rebuild the key. A modified client could return earlier. After Keep, Send or Swap the gift key no longer holds anything.
+- Weekend behaviour on the claim card is tested by unit tests of the clock and by the closed-market text on a Monday premarket, not yet captured on a real weekend.
+- xStocks can be paused or frozen by the issuer; a gift would then be stuck until the issuer lifts it.
+- Underlying close is Alpaca's last print at 16:00 ET, not the official exchange closing auction (0.05% apart on one day checked).
+
+## Layout
+`lib/` pure logic and transaction builders (shared by browser, server, tests) · `server/` CoinGecko proxy, RPC and Jupiter allowlists, close reader · `web/` giver and claim pages · `public/` static files · `gates/` the Step 1 evidence scripts · `ops/` backup refresh · `test/`.
