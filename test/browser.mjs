@@ -11,7 +11,7 @@ const SHOTS = new URL('../shots/', import.meta.url).pathname;
 let pass = 0; const ok = (name, cond, extra = '') => { assert.ok(cond, name + ' ' + extra); pass++; console.log('✔', name); };
 
 function startServer(port, env) {
-  const p = spawn('node', ['server/server.js'], { env: { ...process.env, PORT: String(port), ...env }, stdio: ['ignore', 'pipe', 'pipe'] });
+  const p = spawn('node', ['server/main.js'], { env: { ...process.env, PORT: String(port), ...env }, stdio: ['ignore', 'pipe', 'pipe'] });
   p.trace = ''; p.stdout.on('data', (d) => { p.trace += d; });
   return new Promise((res, rej) => { p.stdout.on('data', (d) => /listening/.test(d) && res(p)); p.on('exit', (c) => rej(new Error('server exit ' + c))); setTimeout(() => rej(new Error('server start timeout')), 8000); });
 }

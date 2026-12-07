@@ -1,0 +1,24 @@
+# Judge guide
+
+Live: https://strena.ochinimus.app · Repo: seekdaseek/strena · Track: Consumer Apps (Long Tail, CoinGecko x Superteam)
+
+**Status at the time of writing (Dec 7): deployed and health-checked, but no real mainnet gift has been made yet** (test wallet unfunded). Items marked PENDING below are filled in before submission; nothing here is claimed that has not been run.
+
+## 3-minute path
+1. **See a gift as the receiver.** Open a gift link (PENDING: real gift links are added here once mainnet gifts exist). You land on a plain card: "0.082 of an Apple share, worth $28.68", the stock's last close with its date, whether the market is open, a 30-day chart, "Data by CoinGecko". No crypto words, no wallet needed to look. Tick the eligibility box to enable Keep, Move it, or Turn it into dollars.
+2. **Send one yourself.** Open https://strena.ochinimus.app with a Solana wallet (Phantom, Solflare, Backpack; Seed Vault on Android). Pick Apple, Nvidia or the S&P 500 fund, $5 to $50, press "Check the price". You see what your friend gets, the price difference against CoinGecko, the deposit and fee budget, and who may receive it (not US, UK, Canada, Australia, sanctioned places). Tick, sign, copy the link, open it in a private window.
+3. **Get it back.** "My gifts" rebuilds your gift keys from one wallet signature (domain-bound to strena.ochinimus.app) and can return an unclaimed gift after 14 days.
+
+## Where each judging criterion lives
+- **CoinGecko at work:** token price behind every value and the pre-payment price check (`/onchain/simple/networks/solana/token_price`), 30-day RWA chart (`/rwas/{id}/market_chart`), SOL price. Key is server-side only. Attribution on every screen that shows data. Code: `server/server.js`.
+- **Solana:** Token-2022 xStocks with scaled UI amounts (shares = raw x live multiplier), Jupiter swap straight into the gift account in one transaction, Wallet Standard + Mobile Wallet Adapter, account closing and rent return, key derived from a wallet signature. Code: `lib/tx.js`, `lib/core.js`.
+- **Runs from README:** `npm install && npm run build && npm start` with your own CoinGecko key; `npm test` needs no network.
+- **Newcomer lens:** the receiver needs no app and no sign-up; the first screen has no crypto words (asserted in a browser test).
+- **Honesty:** the README lists what is not proven. The underlying close is Alpaca's 16:00 ET print, labelled as such, hidden when it disagrees with CoinGecko by more than 3%.
+
+## Verify the claims yourself
+- `npm test` (25), `npm run test:browser` (31, needs Chrome and a CoinGecko key), `node test/localnet.mjs` (12, local validator), `node test/simulate-fund.mjs` (mainnet simulation, nothing sent), `node ops/deploy-check.mjs` (live site).
+- "The link never leaves the fragment": `test/browser.mjs` logs every raw request line, referer and header the server receives and asserts the key is absent, with a positive control that deliberately leaks one.
+
+## Compliance
+xStocks are not available to US persons or residents of the UK, Canada or Australia, or sanctioned places; the issuer (Backed) can pause, freeze or take back tokens; issuer terms apply. Both sender and receiver confirm this before the gift moves. Not financial advice.

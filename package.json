@@ -7,7 +7,7 @@
   "scripts": {
     "build": "node build.mjs",
     "build:dev": "STRENA_DEV=1 node build.mjs",
-    "start": "node server/server.js",
+    "start": "node server/main.js",
     "test": "node --test test/*.test.js",
     "test:browser": "STRENA_DEV=1 node build.mjs && node test/browser.mjs"
   },

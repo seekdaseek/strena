@@ -156,7 +156,4 @@ export function makeServer() {
     }
   });
 }
-
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  makeServer().listen(PORT, '127.0.0.1', () => console.log(`strena listening on 127.0.0.1:${PORT}`));
-}
+export { PORT };
