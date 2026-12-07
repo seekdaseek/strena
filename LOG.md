@@ -27,8 +27,13 @@ Evidence scripts here: g1.mjs (mint extensions), g2.mjs (Jupiter vs CoinGecko, r
 
 ## Dec 7 2026 ~16:30 UTC, AUDIT F1/F2 fixed, fork lifecycle, real gift marked NOT DONE
 - F1 close sanity vs onchain price at close time; F2 health reports trace, deploy check asserts it off (pushed earlier, deployed).
-- Real mainnet gift: NOT DONE, no funding (cj7 and service wallets off-limits). Replaced by fork proof: solana-test-validator with cloned mainnet accounts (surfpool not installed, no third-party download), slot warped to 480000000, Whirlpool-only routes, airdropped SOL only. 19/19 PASS, docs/proof/fork-lifecycle.txt.
+- Real mainnet gift: NOT DONE, no funding (cj7 and service wallets off-limits). Replaced by fork proof: solana-test-validator with cloned mainnet accounts (surfpool not installed, no third-party download), slot warped to 480000000, Whirlpool-only routes, airdropped SOL only. 26/26 PASS, docs/proof/fork-lifecycle.txt.
 - Real bugs the fork found: (1) CLAIM_LAMPORTS 3.5M too small for Turn into USDC (Jupiter creates a USDC account for the gift key + ours): now 4.6M; (2) that Jupiter account is closed back to the gift key in the same tx; (3) receiver-owned link must take its deposit back itself (rentRecipient), else the key ends under rent exemption.
 - Fork-only: kept key airdropped SOL before sending onward (a real receiver must add SOL).
 - Housekeeping: disk hit 98%; deleted only my own scratch fork ledger in the session scratchpad.
-- Needs redeploy: web bundle + lib/core.js carry CLAIM_LAMPORTS 4.6M (not yet deployed).
+- 
+
+## Dec 7 2026 ~17:30 UTC, kept gifts need no outside SOL
+- Keep now sends the old account's deposit to the gift key, then sweeps everything into the kept key (fee buffer ~0.0046 SOL, 4.59M lamports on the fork). Card shows the buffer in plain words.
+- Fork-only airdrop after Keep removed. Fork run 26/26: kept NVDAx sends onward; kept SPYx turns into USDC and the USDC is sent out; no SOL added after the giver's airdrop.
+- Consumer listing form read live via Earn API: same 7 fields/order as Agents; SUBMISSION-consumer.md matches. VOICEOVER trimmed to ~300 words.

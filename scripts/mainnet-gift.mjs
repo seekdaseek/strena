@@ -3,19 +3,19 @@
 //   node scripts/mainnet-gift.mjs --init                 create ~/.config/strena-test/giver.json (mode 600), print the public address to fund
 //   node scripts/mainnet-gift.mjs                        dry run
 //   node scripts/mainnet-gift.mjs --execute              fund + claim + refund for real (4 gifts of $5 by default)
-//   options: --usd 5  --only send,keep,swap,refund  --rpc <url>  --jup-extra '&dexes=Whirlpool'  --proof <file>  --label '<text>'
+//   options: --usd 5  --only send,keep,keepswap,swap,refund  --rpc <url>  --jup-extra '&dexes=Whirlpool'  --proof <file>  --label '<text>'
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
 import crypto from 'node:crypto';
 import { Connection, Keypair, PublicKey } from '@solana/web3.js';
 import bs58 from 'bs58';
 import { STOCKS, USDC_MINT, WSOL_MINT, MIN_GIFT_USD, MAX_LOSS_PCT, REFUND_DAYS, valueUsd, shares, fmtShares, buildFragment } from '../lib/core.js';
-import { refundDecision, GIFT_KEY_MESSAGE, deriveMaster, deriveClaimKeypair, ataOf, buildFundTx, buildSendTx, rentRecipient, buildKeepTx, buildSweepTx, buildSwapTx, buildRefundTx, jupLookupTables, holdings, sendAndConfirm, tokenAmountOf } from '../lib/tx.js';
+import { refundDecision, GIFT_KEY_MESSAGE, deriveMaster, deriveClaimKeypair, ataOf, buildFundTx, buildSendTx, buildSendUsdcTx, rentRecipient, buildKeepTx, buildSweepTx, buildSwapTx, buildRefundTx, jupLookupTables, holdings, sendAndConfirm, tokenAmountOf } from '../lib/tx.js';
 
 const A = process.argv.slice(2), has = (f) => A.includes(f), opt = (f, d) => (A.includes(f) ? A[A.indexOf(f) + 1] : d);
 const FILE = process.env.GIVER_KEYPAIR || path.join(os.homedir(), '.config', 'strena-test', 'giver.json');
 const EXEC = has('--execute');
 const USD = Number(opt('--usd', MIN_GIFT_USD)); if (USD < MIN_GIFT_USD) throw new Error('below the $5 gift minimum');
-const ONLY = new Set(opt('--only', 'send,keep,swap,refund').split(','));
+const ONLY = new Set(opt('--only', 'send,keep,keepswap,swap,refund').split(','));
 const FORK = has('--fork'); // local fork only: its rent is the validator default (higher than mainnet), top-ups come from the fork airdrop
 const EXTRA = opt('--jup-extra', ''), PROOF = opt('--proof', null);
 const BASE = process.env.STRENA_BASE || 'https://strena.ochinimus.app';
@@ -64,7 +64,7 @@ const master = await deriveMaster(crypto.sign(null, Buffer.from(msg), crypto.cre
 let index = 0; for (; index < 50; index++) { const k = await deriveClaimKeypair(master, index); const i = await retry(() => conn.getAccountInfo(k.publicKey)); if (!i) break; }
 
 const ctx = await (await fetch(BASE + '/api/quote-ctx')).json(); const solUsd = ctx.solUsd;
-const plan = [['send', 'AAPLx'], ['keep', 'NVDAx'], ['swap', 'SPYx'], ['refund', 'AAPLx']].filter(([k]) => ONLY.has(k));
+const plan = [['send', 'AAPLx'], ['keep', 'NVDAx'], ['keepswap', 'SPYx'], ['swap', 'SPYx'], ['refund', 'AAPLx']].filter(([k]) => ONLY.has(k));
 log(`plan: ${plan.map(([k, s]) => `${k}:${s}`).join(', ')}  each $${USD} paid in SOL (SOL $${solUsd})`);
 const need = plan.length * ((USD / solUsd) * 1e9 + 4_600_000 + 2_100_000 + 50_000);
 log(`estimated SOL needed ${(need / 1e9).toFixed(3)}, have ${(bal / 1e9).toFixed(3)} ${bal >= need ? '(enough)' : '(NOT ENOUGH: dry run will not simulate)'}`);
@@ -124,21 +124,31 @@ for (const [kind, sym] of plan) {
     results.push(['refund after claim: refused by the app rule', !d.ok]);
     results.push(['refund after claim: a forced refund transaction is rejected by the chain', await expectFail('forced refund of the claimed gift', async () => { const b = await buildRefundTx(conn, { giver: giver.publicKey, claim: g.claim.publicKey, sym, rawAmount: raw, claimLamports: 0 }); b.signers = [giver, g.claim]; return b; })]);
   }
-  if (kind === 'keep') {
+  if (kind === 'keep' || kind === 'keepswap') {
     const k2 = Keypair.generate(); NAMES[k2.publicKey.toBase58()] = 'kept-key';
-    await sendP('claim: Keep (move into a brand-new key only the receiver holds; old account closed, deposit to giver)', await buildKeepTx(conn, { claim: g.claim.publicKey, sym, rawAmount: raw, newOwner: k2.publicKey, rentTo: giver.publicKey }), [g.claim], [GK, CK, k2.publicKey.toBase58()]);
+    await sendP('claim: Keep (move into a brand-new key only the receiver holds; old account closed, its deposit and the SOL buffer go to the kept key)', await buildKeepTx(conn, { claim: g.claim.publicKey, sym, rawAmount: raw, newOwner: k2.publicKey, rentTo: g.claim.publicKey }), [g.claim], [GK, CK, k2.publicKey.toBase58()]);
     await sendP('claim: sweep the rest of the old key SOL into the kept key (its fee money)', await buildSweepTx(conn, { from: g.claim.publicKey, to: k2.publicKey, lamports: await conn.getBalance(g.claim.publicKey) }), [g.claim], [CK, k2.publicKey.toBase58()]);
     results.push(['keep: new key holds every raw unit', (await rawOf(k2.publicKey, g.st.mint)) === raw], ['keep: old gift key holds nothing', (await rawOf(g.claim.publicKey, g.st.mint)) === null]);
     results.push(['refund after keep: refused by the app rule', !refundDecision({ raw: await rawOf(g.claim.publicKey, g.st.mint), ageDays: 99, refundDays: REFUND_DAYS }).ok]);
     results.push(['refund after keep: a forced refund transaction is rejected by the chain', await expectFail('forced refund of the kept gift', async () => { const b = await buildRefundTx(conn, { giver: giver.publicKey, claim: g.claim.publicKey, sym, rawAmount: raw, claimLamports: 0 }); b.signers = [giver, g.claim]; return b; })]);
-    // the kept key can still move it onward on its own
-    if (FORK) { // fork rent: a token account costs 2,039,280 lamports here vs about 1,560,000 on mainnet today; give the kept key the difference so the step is not blocked by the fork's rent
-      const have = await conn.getBalance(k2.publicKey), want = 3_200_000; if (have < want) { await conn.requestAirdrop(k2.publicKey, want - have); for (let t = 0; t < 30 && (await conn.getBalance(k2.publicKey)) < want; t++) await new Promise((r) => setTimeout(r, 500)); P(`  FORK-ONLY top-up: kept key ${have} -> ${await conn.getBalance(k2.publicKey)} lamports (airdrop: after Keep the new key only holds what is left of the gift budget, so to send onward the receiver must first put SOL in it; same on mainnet)`); }
-    }
+    P(`  kept key holds ${(await conn.getBalance(k2.publicKey)) / 1e9} SOL as fee buffer; NO outside SOL is added from here on`);
+    if (kind === 'keep') {
     const dest2 = Keypair.generate().publicKey; NAMES[dest2.toBase58()] = 'onward';
     await sendP('kept key sends onward on its own (deposit returns to the key itself, as in the app)', await buildSendTx(conn, { claim: k2.publicKey, sym, rawAmount: raw, dest: dest2, rentTo: rentRecipient('w', giver.publicKey, k2.publicKey) }), [k2], [k2.publicKey.toBase58(), dest2.toBase58()]);
     const lam2 = await conn.getBalance(k2.publicKey); const sw2 = await buildSweepTx(conn, { from: k2.publicKey, to: dest2, lamports: lam2 }); if (sw2) await sendP('kept key sweeps its remaining SOL to the destination', sw2, [k2], [k2.publicKey.toBase58(), dest2.toBase58()]);
-    results.push(['keep: the kept key can send onward by itself', (await rawOf(dest2, g.st.mint)) === raw]);
+    results.push(['keep: the kept key can send onward by itself, no outside SOL', (await rawOf(dest2, g.st.mint)) === raw]);
+    } else {
+      const nk = Keypair.generate(); NAMES[nk.publicKey.toBase58()] = 'kept-usdc-key';
+      const q = await (await fetch(`${JUP}/quote?inputMint=${g.st.mint}&outputMint=${USDC_MINT}&amount=${raw}&slippageBps=100${EXTRA}`)).json();
+      P(`  kept key swap-to-USDC quote: ${Number(q.outAmount) / 1e6} USDC (route ${(q.routePlan || []).map((r) => r.swapInfo.label).join('>')})`);
+      const swapIx = await (await fetch(`${JUP}/swap-instructions`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ quoteResponse: q, userPublicKey: k2.publicKey.toBase58(), destinationTokenAccount: ataOf(USDC_MINT, nk.publicKey).toBase58(), wrapAndUnwrapSol: true, dynamicComputeUnitLimit: true }) })).json();
+      if (swapIx.error) throw new Error('swap-instructions: ' + swapIx.error);
+      await sendP('kept key: Turn it into dollars with no outside SOL (swap into a new key USDC account)', await buildSwapTx(conn, { claim: k2.publicKey, sym, swapIx, lookups: await jupLookupTables(conn, swapIx.addressLookupTableAddresses), rentTo: nk.publicKey, newOwner: nk.publicKey }), [k2], [k2.publicKey.toBase58(), nk.publicKey.toBase58()]);
+      const l1 = await conn.getBalance(k2.publicKey); const sw1 = await buildSweepTx(conn, { from: k2.publicKey, to: nk.publicKey, lamports: l1 }); if (sw1) await sendP('kept key: sweep the rest of its SOL into the new key', sw1, [k2], [k2.publicKey.toBase58(), nk.publicKey.toBase58()]);
+      const usd = await rawOf(nk.publicKey, USDC_MINT); const dest3 = Keypair.generate().publicKey; NAMES[dest3.toBase58()] = 'usdc-out';
+      await sendP('new key sends the dollars out on its own (still no outside SOL)', await buildSendUsdcTx(conn, { owner: nk.publicKey, dest: dest3, rawAmount: usd, rentTo: nk.publicKey }), [nk], [nk.publicKey.toBase58(), dest3.toBase58()]);
+      results.push(['keepswap: kept gift turned into USDC with no outside SOL', usd > 0n && Math.abs(Number(usd) / Number(q.outAmount) - 1) < 0.01], ['keepswap: USDC sent out with no outside SOL', (await rawOf(dest3, USDC_MINT)) === usd]);
+    }
   }
   if (kind === 'swap') {
     const k2 = Keypair.generate(); NAMES[k2.publicKey.toBase58()] = 'usdc-key';

@@ -13,8 +13,11 @@ WHAT THIS PROVES
     permanent delegate, pause and freeze fields, default account state): fund-by-swap, Send, Keep, Turn into USDC, Refund.
   - Account closing, deposit returns and the leftover-SOL sweep end at exactly the expected balances (before/after below).
   - Refund after claim and refund after Keep are refused by the app rule AND a hand-forced refund transaction is rejected by the chain.
-  - It found and fixed three real bugs: the gift SOL budget was too small for Turn into USDC (now 0.0046 SOL),
-    Jupiter's own USDC account must be closed back to the gift key, and a receiver-owned link must take its own deposit back.
+  - A KEPT gift stays usable with no outside SOL: after Keep the kept key holds about 0.0046 SOL of fee buffer, and the run shows it
+    Send onward (NVDAx), and in a second kept gift Turn into USDC then send the USDC out (SPYx), with nothing airdropped after Keep.
+  - It found and fixed real bugs: the gift SOL budget was too small for Turn into USDC (now 0.0046 SOL),
+    Jupiter's own USDC account must be closed back to the gift key, a receiver-owned link must take its own deposit back,
+    and Keep now moves the old account's deposit into the kept key (it no longer returns to the giver).
 
 WHAT IT DOES NOT PROVE
   - Real wallet signing: Phantom, Solflare, Backpack, Seed Vault / MWA, and signMessage determinism on a device. Untested.
@@ -22,145 +25,202 @@ WHAT IT DOES NOT PROVE
     liquidity, slippage and fees at the moment a person pays can differ. Only Whirlpool routes were exercised.
   - Issuer behaviour: a pause, freeze or terms change by the xStocks issuer is not simulated.
   - A real person claiming from a real phone browser. The fork run shows nothing about onboarding.
-  - FORK-ONLY: after Keep, the kept key holds only what is left of the gift budget, so one step airdrops it SOL
-    (marked "FORK-ONLY top-up" below). A real receiver must put SOL in the kept key before sending onward.
+  - Rent on the fork is the validator default, which equals mainnet's for a 165-byte token account (2,039,280 lamports); the extra
+    space of the xStock account is also real. Nothing is airdropped to any key after the giver's start (only the giver's airdrop).
   - Fork block times and compute prices differ from mainnet; fees shown are the fork's.
 
 THE RUN
-# strena gift lifecycle, 2026-12-07T16:30:29.773Z
+# strena gift lifecycle, 2026-12-07T17:27:50.935Z
 # rpc http://127.0.0.1:8899  FORK: solana-test-validator, mainnet accounts cloned, airdropped SOL only, slot warped to 480000000
-# giver DxFyr8TeFLmfA9JS6W367SNoUWwgdquLhkczNBGUffGn  jupiter extra "&dexes=Whirlpool"  usd/gift 5  SOL $60.45
+# giver A8kQ8fyzKphibCqAoGCHY67W6hDgC6nhSCxdUtUAzBuW  jupiter extra "&dexes=Whirlpool"  usd/gift 5  SOL $60.12
 
 == SEND (AAPLx)
-  [AAPLx] Jupiter quote 1432963 raw (route Whirlpool), price difference vs CoinGecko -0.31%
+  [AAPLx] Jupiter quote 1440741 raw (route Whirlpool>Whirlpool), price difference vs CoinGecko -0.53%
   TX fund AAPLx: giver pays 5 USD of SOL, Jupiter swaps into the gift account, gift account gets its SOL budget
-    signature 4pjfqsTUtnzrREE1sJFpRrqhdRPJf2YpSjBrUc9ykEKXCYQSfSDdk6feXPZKHsD2akLQxvYnDNchZ8beRSBkirj3
+    signature QjiPxYmyT4qvwnF9XNMDweCt9eznXdeS7u8ZAuj98HfYszUE1TykMMHNJn3WKtMzG4HFYPe91QU1ycCyozwUVFo
     before:
       giver      SOL 5.000000  tokens(raw) {}
       gift#0     SOL 0.000000  tokens(raw) {}
     after:
-      giver      SOL 4.908409  tokens(raw) {"AAPLx":0}
-      gift#0     SOL 0.004600  tokens(raw) {"AAPLx":1433027}
-  gift holds 1433027 raw = 0.014 shares at multiplier 1.0038023030588032, worth $5.02 (CoinGecko, live)
+      giver      SOL 4.905873  tokens(raw) {"AAPLx":0,"USDC":0}
+      gift#0     SOL 0.004600  tokens(raw) {"AAPLx":1441114}
+  gift holds 1441114 raw = 0.014 shares at multiplier 1.0038023030588032, worth $5.03 (CoinGecko, live)
   TX claim: Send to a fresh receiver (gift key pays, destination account created, gift account closed, deposit to giver)
-    signature 54EYrYWzfFuoQJFUxJdvtSpuuie47EAX5VVF77HSArFidbSQrikaC9XWayVeG9tWRtXzX34RHHUCUURpyLRqsVaB
+    signature ko6LwZPtXgHzto5RgVfDsfik5tY3sQEqPww4uDMLcufFrcqvn7VWuDCRKjTDEmFJvitg6FsZzi4LMyGvk4EDKMj
     before:
-      giver      SOL 4.908409  tokens(raw) {"AAPLx":0}
-      gift#0     SOL 0.004600  tokens(raw) {"AAPLx":1433027}
+      giver      SOL 4.905873  tokens(raw) {"AAPLx":0,"USDC":0}
+      gift#0     SOL 0.004600  tokens(raw) {"AAPLx":1441114}
       receiver   SOL 0.000000  tokens(raw) {}
     after:
-      giver      SOL 4.910545  tokens(raw) {"AAPLx":0}
+      giver      SOL 4.908010  tokens(raw) {"AAPLx":0,"USDC":0}
       gift#0     SOL 0.002458  tokens(raw) {}
-      receiver   SOL 0.000000  tokens(raw) {"AAPLx":1433027}
+      receiver   SOL 0.000000  tokens(raw) {"AAPLx":1441114}
   TX claim: sweep the rest of the gift key SOL to the giver
-    signature 2h3mpM6ivv5ZFsF91ZetUTCSXQTBdScW66Gwxei6wDFuPBU8XAZszrXtSvoxmKVDzXpxB9FnM28PNcgsJXeELjQ1
+    signature 4D9voSmD25Z8X3J8gJAXPsBxxKCYMw3HtzwtDZNyWXyzDFoai72oGPxnqQQwFTrTt2MKBVvQb9Goe3TiYHJDQkCB
     before:
-      giver      SOL 4.910545  tokens(raw) {"AAPLx":0}
+      giver      SOL 4.908010  tokens(raw) {"AAPLx":0,"USDC":0}
       gift#0     SOL 0.002458  tokens(raw) {}
     after:
-      giver      SOL 4.912999  tokens(raw) {"AAPLx":0}
+      giver      SOL 4.910463  tokens(raw) {"AAPLx":0,"USDC":0}
       gift#0     SOL 0.000000  tokens(raw) {}
   refund decision after claim: REFUSED (This gift is gone: it was claimed or already returned.)
   REFUSAL CHECK forced refund of the claimed gift: rejected as required -> Simulation failed. 
 
 == KEEP (NVDAx)
-  [NVDAx] Jupiter quote 3816874 raw (route Whirlpool), price difference vs CoinGecko 0.35%
+  [NVDAx] Jupiter quote 3826445 raw (route Whirlpool>Whirlpool), price difference vs CoinGecko -0.21%
   TX fund NVDAx: giver pays 5 USD of SOL, Jupiter swaps into the gift account, gift account gets its SOL budget
-    signature 3VCeHTicDRh4nBG7VMr5kR1o7iPo4MRu8EWwYF5yJLWJ6MbLaTTovZHFTT9PVY5yimNMKmQpwPjpSe1MX5GMKAwT
+    signature narQjcXC2zsaRf6q6SdQJRp6f7jAJ42PS7U6T4XD2QCqZrXBFMY59p88RrPFnePMKD2ReaKQCYVx4w3LkhdKZrY
     before:
-      giver      SOL 4.912999  tokens(raw) {"AAPLx":0}
+      giver      SOL 4.910463  tokens(raw) {"AAPLx":0,"USDC":0}
       gift#1     SOL 0.000000  tokens(raw) {}
     after:
-      giver      SOL 4.821313  tokens(raw) {"AAPLx":0,"NVDAx":0}
-      gift#1     SOL 0.004600  tokens(raw) {"NVDAx":3817946}
-  gift holds 3817946 raw = 0.038 shares at multiplier 1.0028200945446666, worth $4.98 (CoinGecko, live)
-  TX claim: Keep (move into a brand-new key only the receiver holds; old account closed, deposit to giver)
-    signature a1To8QES22PAVSkUqXZpNwfADtQXx3kjPcxKULpyCaxbRxYumpdU8JDKdm9tCYfqZAfEUpDhwjM72CDL62RaxQ7
+      giver      SOL 4.818318  tokens(raw) {"AAPLx":0,"NVDAx":0,"USDC":0}
+      gift#1     SOL 0.004600  tokens(raw) {"NVDAx":3826854}
+  gift holds 3826854 raw = 0.038 shares at multiplier 1.0028200945446666, worth $5.01 (CoinGecko, live)
+  TX claim: Keep (move into a brand-new key only the receiver holds; old account closed, its deposit and the SOL buffer go to the kept key)
+    signature 5Bv8qH2kEfJAm8nG7A53LWHu4xZfSAraPe77wKHxaA9AjuSvWW8P98DatJTrrzZAp49awHUXbQgcwE6wvgYLbz9N
     before:
-      giver      SOL 4.821313  tokens(raw) {"AAPLx":0,"NVDAx":0}
-      gift#1     SOL 0.004600  tokens(raw) {"NVDAx":3817946}
+      giver      SOL 4.818318  tokens(raw) {"AAPLx":0,"NVDAx":0,"USDC":0}
+      gift#1     SOL 0.004600  tokens(raw) {"NVDAx":3826854}
       kept-key   SOL 0.000000  tokens(raw) {}
     after:
-      giver      SOL 4.823450  tokens(raw) {"AAPLx":0,"NVDAx":0}
-      gift#1     SOL 0.002458  tokens(raw) {}
-      kept-key   SOL 0.000000  tokens(raw) {"NVDAx":3817946}
+      giver      SOL 4.818318  tokens(raw) {"AAPLx":0,"NVDAx":0,"USDC":0}
+      gift#1     SOL 0.004595  tokens(raw) {}
+      kept-key   SOL 0.000000  tokens(raw) {"NVDAx":3826854}
   TX claim: sweep the rest of the old key SOL into the kept key (its fee money)
-    signature 2aAJXZcaVRESfGAMcJ9m2F6NFDMM31gBAgiPWwSWKhTbc86eokdu6bnw8FecALME9mg1P5GcB35EvicaCg4xCK6Q
+    signature 3kVtykSeuTKbdpovw3jCqQwKmJTZFPrRqk8LL2PWBEhxvvaFptVpxEHpJ2mUf6cGuWs1wPDrGfg8AZMHt7neEqkG
     before:
-      gift#1     SOL 0.002458  tokens(raw) {}
-      kept-key   SOL 0.000000  tokens(raw) {"NVDAx":3817946}
+      gift#1     SOL 0.004595  tokens(raw) {}
+      kept-key   SOL 0.000000  tokens(raw) {"NVDAx":3826854}
     after:
       gift#1     SOL 0.000000  tokens(raw) {}
-      kept-key   SOL 0.002453  tokens(raw) {"NVDAx":3817946}
+      kept-key   SOL 0.004590  tokens(raw) {"NVDAx":3826854}
   REFUSAL CHECK forced refund of the kept gift: rejected as required -> Simulation failed. 
-  FORK-ONLY top-up: kept key 2453280 -> 3200000 lamports (airdrop: after Keep the new key only holds what is left of the gift budget, so to send onward the receiver must first put SOL in it; same on mainnet)
+  kept key holds 0.00459 SOL as fee buffer; NO outside SOL is added from here on
   TX kept key sends onward on its own (deposit returns to the key itself, as in the app)
-    signature 5qN88McKqhym8i1Sxro5f1Ff6gwonaQjJMUxcptRrbi9Y42SiA8wv5zenobbWM2qm7pSWTHwGL3Qmp27VrFKunx6
+    signature wzp5PhfA3T3HpPt36DV99DDtEXTo4zXaDG37C1iM93BFqBNEGsUiPrmp8CdYkQf7CWK1aDKrRTctMME1LGkTVdN
     before:
-      kept-key   SOL 0.003200  tokens(raw) {"NVDAx":3817946}
+      kept-key   SOL 0.004590  tokens(raw) {"NVDAx":3826854}
       onward     SOL 0.000000  tokens(raw) {}
     after:
-      kept-key   SOL 0.003195  tokens(raw) {}
-      onward     SOL 0.000000  tokens(raw) {"NVDAx":3817946}
+      kept-key   SOL 0.004585  tokens(raw) {}
+      onward     SOL 0.000000  tokens(raw) {"NVDAx":3826854}
   TX kept key sweeps its remaining SOL to the destination
-    signature nqpwF4M3xvr2tSv22CaS2gqYWYoHaHaeRb98byETwvFX1HEX5Pc1F4hmb7ZiRqWoPXQzbzWDFXQDdFvHQfCBEBp
+    signature 649jRoSeMhYdX1KZN9vMf7vJRUSKSwaeV2K2tJCkYfACfuRwLtGSGpmFbv1xgHK9uXXgbirj6jB1Eg75rCzr4ohT
     before:
-      kept-key   SOL 0.003195  tokens(raw) {}
-      onward     SOL 0.000000  tokens(raw) {"NVDAx":3817946}
+      kept-key   SOL 0.004585  tokens(raw) {}
+      onward     SOL 0.000000  tokens(raw) {"NVDAx":3826854}
     after:
       kept-key   SOL 0.000000  tokens(raw) {}
-      onward     SOL 0.003190  tokens(raw) {"NVDAx":3817946}
+      onward     SOL 0.004580  tokens(raw) {"NVDAx":3826854}
+
+== KEEPSWAP (SPYx)
+  [SPYx] Jupiter quote 690085 raw (route Whirlpool>Whirlpool>Whirlpool), price difference vs CoinGecko -0.71%
+  TX fund SPYx: giver pays 5 USD of SOL, Jupiter swaps into the gift account, gift account gets its SOL budget
+    signature 4wSxoy57YHBZt9Enobk96jhE5MPNxYKU6nktyY6RBWh7FpYxgo3o6S5MJsoZ1Rh5Hv4z4JnDZVPn8MV5xMFmoYeY
+    before:
+      giver      SOL 4.818318  tokens(raw) {"AAPLx":0,"NVDAx":0,"USDC":0}
+      gift#2     SOL 0.000000  tokens(raw) {}
+    after:
+      giver      SOL 4.724233  tokens(raw) {"AAPLx":0,"NVDAx":0,"SPYx":0,"USDC":0}
+      gift#2     SOL 0.004600  tokens(raw) {"SPYx":690047}
+  gift holds 690047 raw = 0.007 shares at multiplier 1.007474126658766, worth $5.04 (CoinGecko, live)
+  TX claim: Keep (move into a brand-new key only the receiver holds; old account closed, its deposit and the SOL buffer go to the kept key)
+    signature 5WtUGXMqG1468D1f4yz2KpHuwuF2VjymWbAbkmecDjyHeH8zTScLLHJXM9Ke9jhxLi3DfkvU4tFULRc8ryg9BgRp
+    before:
+      giver      SOL 4.724233  tokens(raw) {"AAPLx":0,"NVDAx":0,"SPYx":0,"USDC":0}
+      gift#2     SOL 0.004600  tokens(raw) {"SPYx":690047}
+      kept-key   SOL 0.000000  tokens(raw) {}
+    after:
+      giver      SOL 4.724233  tokens(raw) {"AAPLx":0,"NVDAx":0,"SPYx":0,"USDC":0}
+      gift#2     SOL 0.004595  tokens(raw) {}
+      kept-key   SOL 0.000000  tokens(raw) {"SPYx":690047}
+  TX claim: sweep the rest of the old key SOL into the kept key (its fee money)
+    signature 34vAetXLBmPbBdSnEa8MP7piSHbJ38GwJKGTU8AAfBySRCGa4teVyYEwYhPNJhb4XfwLcdqYTBKitHaPrdPoVhDs
+    before:
+      gift#2     SOL 0.004595  tokens(raw) {}
+      kept-key   SOL 0.000000  tokens(raw) {"SPYx":690047}
+    after:
+      gift#2     SOL 0.000000  tokens(raw) {}
+      kept-key   SOL 0.004590  tokens(raw) {"SPYx":690047}
+  REFUSAL CHECK forced refund of the kept gift: rejected as required -> Simulation failed. 
+  kept key holds 0.00459 SOL as fee buffer; NO outside SOL is added from here on
+  kept key swap-to-USDC quote: 5.00817 USDC (route Whirlpool)
+  TX kept key: Turn it into dollars with no outside SOL (swap into a new key USDC account)
+    signature 5ZzP5EF2bXviMPiR1nKWXRDCjvHjUQV9EP9vhjGL2KmzfH5Rebzm9LynRmcmLQLoWUgDBgwVUKEPjRBF7pTczSBc
+    before:
+      kept-key   SOL 0.004590  tokens(raw) {"SPYx":690047}
+      kept-usdc-key SOL 0.000000  tokens(raw) {}
+    after:
+      kept-key   SOL 0.002546  tokens(raw) {}
+      kept-usdc-key SOL 0.002137  tokens(raw) {"USDC":5008449}
+  TX kept key: sweep the rest of its SOL into the new key
+    signature 24yqL7TxrNtG7KGqEAZvbHNfQ4UKz1u29qyDLWHuHST8Aqa7BYz41qLyvtKmXPKPdEoXtXmznVPGoDMc8dyYceNg
+    before:
+      kept-key   SOL 0.002546  tokens(raw) {}
+      kept-usdc-key SOL 0.002137  tokens(raw) {"USDC":5008449}
+    after:
+      kept-key   SOL 0.000000  tokens(raw) {}
+      kept-usdc-key SOL 0.004677  tokens(raw) {"USDC":5008449}
+  TX new key sends the dollars out on its own (still no outside SOL)
+    signature 2FSfeGchTCg2pwmZdPSs6ZEb7fvVy7k8aT1JVwooQzRE55jddxTmGBgR3qqS2yqgK6Pc5PeV3sD6zDwMFgXkE9p9
+    before:
+      kept-usdc-key SOL 0.004677  tokens(raw) {"USDC":5008449}
+      usdc-out   SOL 0.000000  tokens(raw) {}
+    after:
+      kept-usdc-key SOL 0.004672  tokens(raw) {}
+      usdc-out   SOL 0.000000  tokens(raw) {"USDC":5008449}
 
 == SWAP (SPYx)
-  [SPYx] Jupiter quote 687201 raw (route Whirlpool>Whirlpool), price difference vs CoinGecko -0.01%
+  [SPYx] Jupiter quote 689480 raw (route Whirlpool>Whirlpool), price difference vs CoinGecko -0.63%
   TX fund SPYx: giver pays 5 USD of SOL, Jupiter swaps into the gift account, gift account gets its SOL budget
-    signature HPBwmJUzXTntesETY36JSRyrbEai3Eb7FiykEcK9zVKm1m7okDEPCsdSo72Lcy3S4mvTKfbPaJLfdStVMDc18Fp
+    signature 3sLakgzACFP4qnYnqTwQ9iWh7DmqiYhpfb6yN76bWkgBoi34Nn8Z8h9eqA6UckQrtqTQdBZqj1CgMV4FmscTXsnZ
     before:
-      giver      SOL 4.823450  tokens(raw) {"AAPLx":0,"NVDAx":0}
-      gift#2     SOL 0.000000  tokens(raw) {}
+      giver      SOL 4.724233  tokens(raw) {"AAPLx":0,"NVDAx":0,"SPYx":0,"USDC":0}
+      gift#3     SOL 0.000000  tokens(raw) {}
     after:
-      giver      SOL 4.729813  tokens(raw) {"AAPLx":0,"NVDAx":0,"SPYx":0,"USDC":0}
-      gift#2     SOL 0.004600  tokens(raw) {"SPYx":687676}
-  gift holds 687676 raw = 0.0069 shares at multiplier 1.007474126658766, worth $5.00 (CoinGecko, live)
-  swap-to-USDC quote: 4.989368 USDC for 687676 raw SPYx (route Whirlpool)
+      giver      SOL 4.632188  tokens(raw) {"AAPLx":0,"NVDAx":0,"SPYx":0,"USDC":0}
+      gift#3     SOL 0.004600  tokens(raw) {"SPYx":689552}
+  gift holds 689552 raw = 0.0069 shares at multiplier 1.007474126658766, worth $5.03 (CoinGecko, live)
+  swap-to-USDC quote: 5.004763 USDC for 689552 raw SPYx (route Whirlpool)
   TX claim: Turn it into dollars (gift key swaps all of it via Jupiter into a new key's USDC account, stock account closed)
-    signature aybhsmsf5LUtGQa73umiCSP15ja57bUTdRqqTktCKPvLzkaKzSqtBgPTMqxpk3KezQfW2vYA3sKQcgjT1aKrc4B
+    signature 2gzyV5fqaAT6KTozAa94tzmsbCjNGsPAr9QRcVGJ4dy4eweL6TNQFJW1ARbxjCP1rzGTnaGzx21eRygt2mPxDZJW
     before:
-      giver      SOL 4.729813  tokens(raw) {"AAPLx":0,"NVDAx":0,"SPYx":0,"USDC":0}
-      gift#2     SOL 0.004600  tokens(raw) {"SPYx":687676}
+      giver      SOL 4.632188  tokens(raw) {"AAPLx":0,"NVDAx":0,"SPYx":0,"USDC":0}
+      gift#3     SOL 0.004600  tokens(raw) {"SPYx":689552}
       usdc-key   SOL 0.000000  tokens(raw) {}
     after:
-      giver      SOL 4.731949  tokens(raw) {"AAPLx":0,"NVDAx":0,"SPYx":0,"USDC":0}
-      gift#2     SOL 0.002556  tokens(raw) {}
-      usdc-key   SOL 0.000000  tokens(raw) {"USDC":4989448}
+      giver      SOL 4.634324  tokens(raw) {"AAPLx":0,"NVDAx":0,"SPYx":0,"USDC":0}
+      gift#3     SOL 0.002556  tokens(raw) {}
+      usdc-key   SOL 0.000000  tokens(raw) {"USDC":5004731}
   TX claim: sweep the rest of the gift key SOL into the new key
-    signature 5Js11rwBnzJgCFm1aJzJPXmqZWJEGK5bDXNg56ree24Ypm9hGV1QQS8rx6QZCpLNtDfbTUvXvbyiaD6rBAiypSX1
+    signature 4KSBoDFEEvv1b7gbuPKSHc9GrVypnv3TB8KcVww5Bs1GcUZXWKACXTvSRoZuMxLuAZtnVrYZKEtPiNPQbJWm9LNs
     before:
-      gift#2     SOL 0.002556  tokens(raw) {}
-      usdc-key   SOL 0.000000  tokens(raw) {"USDC":4989448}
+      gift#3     SOL 0.002556  tokens(raw) {}
+      usdc-key   SOL 0.000000  tokens(raw) {"USDC":5004731}
     after:
-      gift#2     SOL 0.000000  tokens(raw) {}
-      usdc-key   SOL 0.002551  tokens(raw) {"USDC":4989448}
+      gift#3     SOL 0.000000  tokens(raw) {}
+      usdc-key   SOL 0.002551  tokens(raw) {"USDC":5004731}
 
 == REFUND (AAPLx)
-  [AAPLx] Jupiter quote 1432724 raw (route Whirlpool>Whirlpool), price difference vs CoinGecko -0.30%
+  [AAPLx] Jupiter quote 1439404 raw (route Whirlpool>Whirlpool), price difference vs CoinGecko -0.43%
   TX fund AAPLx: giver pays 5 USD of SOL, Jupiter swaps into the gift account, gift account gets its SOL budget
-    signature 63GhVR9FUbMXCQmFUdtF55kibxZkrWuV1ymhY3GQwLeW7hhKwn6KoQtyJYS9akF1JwWP2mbJBoMRBWoFrVvYnFVa
+    signature 38AUjHWeabFTMnr39KF2w3kh33moZMrZ3o7zd6FWnDNmXfVBZ8HPFyjW3RvTaZNRwcnyH9ptsSbjkkSF4qN27SNX
     before:
-      giver      SOL 4.731949  tokens(raw) {"AAPLx":0,"NVDAx":0,"SPYx":0,"USDC":0}
-      gift#3     SOL 0.000000  tokens(raw) {}
+      giver      SOL 4.634324  tokens(raw) {"AAPLx":0,"NVDAx":0,"SPYx":0,"USDC":0}
+      gift#4     SOL 0.000000  tokens(raw) {}
     after:
-      giver      SOL 4.642395  tokens(raw) {"AAPLx":0,"NVDAx":0,"SPYx":0,"USDC":0}
-      gift#3     SOL 0.004600  tokens(raw) {"AAPLx":1432506}
-  gift holds 1432506 raw = 0.014 shares at multiplier 1.0038023030588032, worth $5.01 (CoinGecko, live)
+      giver      SOL 4.544388  tokens(raw) {"AAPLx":0,"NVDAx":0,"SPYx":0,"USDC":0}
+      gift#4     SOL 0.004600  tokens(raw) {"AAPLx":1440937}
+  gift holds 1440937 raw = 0.014 shares at multiplier 1.0038023030588032, worth $5.03 (CoinGecko, live)
   TX refund: giver pays the fee, gift key co-signs; stock, deposit and leftover SOL return to the giver
-    signature 3EGFs4Xi7RiED1R6X4nXhsBqaihBvYa8c3KKtD76NJWDp59xAjuBRt5ivFVwHskJm7eNrfPk2TbufJEBpZ1sBYoC
+    signature 4yun9h1atNGFzouQNQwx5MY2m7d5hXo8fTtip9wube7tyZsSrjBMyVMM355y9G2hdbzY1o3z6ukHafXnwdpAtbnZ
     before:
-      giver      SOL 4.642395  tokens(raw) {"AAPLx":0,"NVDAx":0,"SPYx":0,"USDC":0}
-      gift#3     SOL 0.004600  tokens(raw) {"AAPLx":1432506}
+      giver      SOL 4.544388  tokens(raw) {"AAPLx":0,"NVDAx":0,"SPYx":0,"USDC":0}
+      gift#4     SOL 0.004600  tokens(raw) {"AAPLx":1440937}
     after:
-      giver      SOL 4.649121  tokens(raw) {"AAPLx":1432506,"NVDAx":0,"SPYx":0,"USDC":0}
-      gift#3     SOL 0.000000  tokens(raw) {}
+      giver      SOL 4.551114  tokens(raw) {"AAPLx":1440937,"NVDAx":0,"SPYx":0,"USDC":0}
+      gift#4     SOL 0.000000  tokens(raw) {}
 
 # results
   PASS send: gift account holds the swapped AAPLx
@@ -174,12 +234,19 @@ THE RUN
   PASS keep: old gift key holds nothing
   PASS refund after keep: refused by the app rule
   PASS refund after keep: a forced refund transaction is rejected by the chain
-  PASS keep: the kept key can send onward by itself
+  PASS keep: the kept key can send onward by itself, no outside SOL
+  PASS keepswap: gift account holds the swapped SPYx
+  PASS keep: new key holds every raw unit
+  PASS keep: old gift key holds nothing
+  PASS refund after keep: refused by the app rule
+  PASS refund after keep: a forced refund transaction is rejected by the chain
+  PASS keepswap: kept gift turned into USDC with no outside SOL
+  PASS keepswap: USDC sent out with no outside SOL
   PASS swap: gift account holds the swapped SPYx
-  PASS swap: new key holds 4.989448 USDC (quote 4.989368)
+  PASS swap: new key holds 5.004731 USDC (quote 5.004763)
   PASS swap: stock account closed
   PASS refund: gift account holds the swapped AAPLx
   PASS refund: giver holds the stock again
   PASS refund: gift account closed and SOL emptied
   PASS second refund: refused
-# 19/19 passed. giver SOL left 4.6491
+# 26/26 passed. giver SOL left 4.5511
