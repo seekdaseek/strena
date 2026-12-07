@@ -26,12 +26,12 @@ export function readClose(dbPath, sym, nowMs = Date.now()) {
   const db = new DatabaseSync(dbPath, { readOnly: true });
   try {
     const tick = db.prepare(
-      `SELECT ts, ref, ref_source FROM ticks WHERE symbol = ? AND ts >= ? AND ts < ? AND ref_source = 'alpaca' ORDER BY ts LIMIT 1`
+      `SELECT ts, ref, onchain, ref_source FROM ticks WHERE symbol = ? AND ts >= ? AND ts < ? AND ref_source = 'alpaca' ORDER BY ts LIMIT 1`
     ).get(sym, t0, t0 + 600);
     if (!tick) return null;
     const prev = db.prepare(`SELECT session FROM ticks WHERE symbol = ? AND ts < ? ORDER BY ts DESC LIMIT 1`).get(sym, tick.ts);
     if (!prev || prev.session !== 'open') return null;
     if (!(tick.ref > 0)) return null;
-    return { price: tick.ref, date, at: tick.ts, label: 'close via Alpaca' };
+    return { price: tick.ref, date, at: tick.ts, onchain: tick.onchain > 0 ? tick.onchain : null, label: 'close via Alpaca' };
   } finally { db.close(); }
 }

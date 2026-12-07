@@ -7,6 +7,7 @@ const get = async (p) => { try { const r = await fetch(BASE + p, { signal: Abort
 const h = await get('/api/health');
 check('GET /api/health 200 ok:true', h.r?.status === 200 && h.j?.ok === true, h.err || h.t?.slice(0, 120));
 check('CoinGecko key is configured on the server', h.j?.cgKey === true, JSON.stringify(h.j));
+check('request tracing (STRENA_TRACE) is OFF in production', h.j?.trace === false, JSON.stringify(h.j));
 check('close backup DB is present', h.j?.closeDb === true, JSON.stringify(h.j));
 for (const sym of ['AAPLx', 'NVDAx', 'SPYx']) {
   const v = await get('/api/value/' + sym);

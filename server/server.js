@@ -83,7 +83,8 @@ async function valueCard(sym) {
   let close = null, closeNote = 'close unavailable';
   try {
     const c = readClose(CLOSE_DB, s.sym);
-    if (c && closeIsSane(c.price, perRaw, mult)) { close = { price: c.price, date: c.date, at: c.at, label: `${s.exchange === 'Nasdaq' ? 'Nasdaq' : s.exchange} close via Alpaca` }; closeNote = null; }
+    // sanity: the close must agree with the onchain price AT the close (same pegwatch tick) / multiplier, so a real Monday move never hides it
+    if (c && c.onchain && closeIsSane(c.price, c.onchain, mult)) { close = { price: c.price, date: c.date, at: c.at, label: `${s.exchange === 'Nasdaq' ? 'Nasdaq' : s.exchange} close via Alpaca` }; closeNote = null; }
   } catch { /* backup missing or unreadable: hide the close */ }
   let chart = [];
   try { chart = await chart30(s.rwaId); } catch { /* optional */ }
@@ -118,7 +119,7 @@ export function makeServer() {
       if (url.pathname.startsWith('/api/') || url.pathname === '/rpc') {
         if (!allow(ip)) return send(res, 429, { error: 'slow down' }, { 'retry-after': '5' });
       }
-      if (url.pathname === '/api/health') return send(res, 200, { ok: true, cgKey: !!CG_KEY, closeDb: fs.existsSync(CLOSE_DB) });
+      if (url.pathname === '/api/health') return send(res, 200, { ok: true, cgKey: !!CG_KEY, closeDb: fs.existsSync(CLOSE_DB), trace: process.env.STRENA_TRACE === '1' });
       let m;
       if ((m = /^\/api\/value\/([A-Za-z0-9]+)$/.exec(url.pathname))) return send(res, 200, await valueCard(m[1]));
       if (url.pathname === '/api/quote-ctx') { const pr = await prices(); return send(res, 200, { solUsd: pr.solUsd, perRaw: pr.perRaw, attribution: 'Data by CoinGecko' }); }

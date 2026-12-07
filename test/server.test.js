@@ -6,6 +6,7 @@ import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { makeServer } from '../server/server.js';
 import { readClose, nyToEpoch } from '../server/close.js';
+import { closeIsSane } from '../lib/core.js';
 
 let srv, base;
 before(async () => { srv = makeServer(); await new Promise((r) => srv.listen(0, '127.0.0.1', r)); base = 'http://127.0.0.1:' + srv.address().port; });
@@ -57,4 +58,25 @@ test('close reader: 16:00 ET tick tagged afterhours after an open tick; refuses 
   assert.equal(readClose(f, 'SPYx', now), null);
   assert.throws(() => readClose(f, 'EVIL', now), /bad symbol/);
   assert.throws(() => readClose('/nonexistent/x.db', 'AAPLx', now)); // server catches this and hides the close
+});
+
+test('F1: a real Monday move does not hide the Friday close (NVDAx Dec 4-7 case); a wrong close is still hidden', () => {
+  const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'strena-')), 'p.db');
+  const db = new DatabaseSync(f);
+  db.exec('CREATE TABLE ticks (ts INTEGER, symbol TEXT, onchain REAL, ref REAL, ref_source TEXT, session TEXT, dev_bps REAL, liq_usd REAL, dex TEXT DEFAULT "")');
+  const ins = db.prepare('INSERT INTO ticks(ts,symbol,onchain,ref,ref_source,session,dev_bps,liq_usd) VALUES (?,?,?,?,?,?,0,0)');
+  const t = nyToEpoch('2026-12-04', 16 * 60);
+  // real pegwatch values Dec 4: 20:55:30 open 138.56 (onchain 138.95), 21:00:30 afterhours 138.63 (onchain 139.19)
+  ins.run(t - 270, 'NVDAx', 138.95, 138.56, 'alpaca', 'open'); ins.run(t + 30, 'NVDAx', 139.19, 138.63, 'alpaca', 'afterhours');
+  ins.run(t - 270, 'AAPLx', 346.88, 346.5, 'alpaca', 'open'); ins.run(t + 30, 'AAPLx', 347.17, 99.0, 'alpaca', 'afterhours'); // corrupt close
+  db.close();
+  const mon = Date.parse('2026-12-07T15:30:00Z');
+  const nv = readClose(f, 'NVDAx', mon), ap = readClose(f, 'AAPLx', mon);
+  assert.equal(nv.price, 138.63); assert.equal(nv.onchain, 139.19);
+  assert.ok(closeIsSane(nv.price, nv.onchain, 1.0028), 'real close shown although NVDAx is now ~130 (-5.9%)');
+  assert.ok(!closeIsSane(nv.price, 130.65, 1.0028), 'the OLD rule (current price) would have hidden it');
+  assert.ok(!closeIsSane(ap.price, ap.onchain, 1.0038), 'a corrupt close is still hidden');
+});
+test('F2: health reports tracing off by default', async () => {
+  assert.equal((await (await fetch(base + '/api/health', { headers: { 'cf-connecting-ip': '9.9.9.9' } })).json()).trace, false);
 });
