@@ -6,6 +6,16 @@ Built for the CoinGecko x Superteam Long Tail hackathon, Consumer Apps track. Th
 
 > **Who may hold xStocks.** Not available to people in the United States, the United Kingdom, Canada or Australia, or in sanctioned places, and not to US persons. The issuer (Backed) can pause, freeze or take back tokens in any account, so a gift can be stopped by the issuer. Issuer terms apply. This is a gift of a digital token that tracks a stock, not the share, and not financial advice. Both the giver (before paying) and the receiver (before opening) must confirm this.
 
+## Screenshots
+Phone-width captures. The page, the CoinGecko values and the Jupiter quote are live; the chain is mocked (a gift holding that does not exist on mainnet), because no real-money gift has been made (see "Not proven yet").
+
+![Claim card on the live site: share count, worth, last close, 30-day chart, "Data provided by CoinGecko", fee buffer line](docs/screenshots/claim-card-live.png)
+![Giver page: pick Apple and $5, price check against CoinGecko, deposit, fee budget](docs/screenshots/giver-quote.png)
+![Claim page after Keep: the gift now sits on a key only the friend holds](docs/screenshots/claim-kept.png)
+
+## Built during the hackathon
+The whole project is new. The first commit is dated 7 December 2026, after the 1 December start; nothing was carried over except the pattern of a server-side CoinGecko client.
+
 ## How it works
 1. Giver connects a Solana wallet (Wallet Standard: Phantom, Solflare, Backpack; Seed Vault through Mobile Wallet Adapter on Android), picks a stock and $5 to $50, pays in SOL or USDC.
 2. One transaction: Jupiter swaps the payment into the xStock, delivered straight into a fresh gift account, plus a small SOL budget so the receiver needs no SOL.
@@ -36,8 +46,8 @@ npm run build                     # bundles web/ into public/app
 export COINGECKO_API_KEY=...      # your own key; see .env.example
 export CLOSE_DB=/path/to/pegwatch.backup.db   # optional; without it the card says "Close unavailable"
 npm start                         # http://127.0.0.1:3050 (set PORT to change)
-npm test                          # 25 unit and server tests, no network needed
-COINGECKO_API_KEY=... CLOSE_DB=... npm run test:browser   # 31 headless-Chrome checks (needs Google Chrome)
+npm test                          # 30 unit and server tests, no network needed
+COINGECKO_API_KEY=... CLOSE_DB=... npm run test:browser   # 32 headless-Chrome checks (needs Google Chrome)
 ```
 ## Deploy (what runs at https://strena.ochinimus.app)
 - The server needs no npm packages (Node 22+ built-ins only; `node:sqlite` for the close). Ship `server/`, `lib/core.js`, `public/` (built with `npm run build`, never `build:dev`), `ops/`, a `package.json` with `"type":"module"`.

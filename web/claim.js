@@ -10,7 +10,7 @@ const say = (...k) => { root.replaceChildren(...k); };
 const err = (msg) => say(el('section', { class: 'card center' }, el('h1', {}, 'This link does not work'), el('p', {}, msg), el('p', { class: 'muted small' }, 'Ask the person who sent it to send the link again.')));
 
 async function main() {
-  try { link = parseFragment(location.hash); kp = keypairFromSecret(link.key); } catch (e) { return err(e.message); }
+  try { link = parseFragment(location.hash); kp = keypairFromSecret(link.key); } catch (e) { return err(/pinned xStock/.test(e.message) || /incomplete or damaged/.test(e.message) ? e.message : 'This link is incomplete or damaged.'); }
   sym = link.sym;
   // the secret never leaves this page: the server only ever sees /claim and /api and /rpc with public keys
   say(el('section', { class: 'card center' }, el('p', { class: 'muted' }, 'Opening your gift…')));

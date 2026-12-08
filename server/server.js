@@ -101,6 +101,12 @@ async function readBody(req, max = 200_000) {
   for await (const c of req) { n += c.length; if (n > max) throw Object.assign(new Error('too large'), { status: 413 }); chunks.push(c); }
   return Buffer.concat(chunks).toString('utf8');
 }
+const okMint = (x) => x === USDC_MINT || x === WSOL_MINT || MINTS.includes(x);
+const B58 = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+async function readJson(req) {
+  let v; try { v = JSON.parse(await readBody(req)); } catch (e) { if (e.status) throw e; throw Object.assign(new Error('body is not valid JSON'), { status: 400 }); }
+  return v;
+}
 const send = (res, code, obj, extra = {}) => { res.writeHead(code, { 'content-type': 'application/json', 'cache-control': 'no-store', ...extra }); res.end(JSON.stringify(obj)); };
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json' };
@@ -124,24 +130,26 @@ export function makeServer() {
       if ((m = /^\/api\/value\/([A-Za-z0-9]+)$/.exec(url.pathname))) return send(res, 200, await valueCard(m[1]));
       if (url.pathname === '/api/quote-ctx') { const pr = await prices(); return send(res, 200, { solUsd: pr.solUsd, perRaw: pr.perRaw, attribution: 'Data provided by CoinGecko', attributionUrl: 'https://www.coingecko.com' }); }
       if (url.pathname === '/rpc' && req.method === 'POST') {
-        const body = JSON.parse(await readBody(req));
+        const body = await readJson(req);
         const calls = Array.isArray(body) ? body : [body];
-        if (calls.length > 5 || calls.some((c) => !RPC_ALLOW.has(c.method))) return send(res, 403, { error: 'method not allowed' });
+        if (calls.length > 5 || calls.some((c) => !c || typeof c !== 'object' || !RPC_ALLOW.has(c.method))) return send(res, 403, { error: 'method not allowed' });
         const r = await fetch(RPC, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(20000) });
         res.writeHead(r.status, { 'content-type': 'application/json', 'cache-control': 'no-store' });
         return res.end(await r.text());
       }
       if (url.pathname === '/jup/quote' && req.method === 'GET') {
         const q = url.searchParams;
-        const okMint = (x) => x === USDC_MINT || x === WSOL_MINT || MINTS.includes(x);
         if (!okMint(q.get('inputMint')) || !okMint(q.get('outputMint')) || !/^\d{1,18}$/.test(q.get('amount') || '')) return send(res, 400, { error: 'bad quote request' });
         const r = await fetch(`${JUP}/quote?inputMint=${q.get('inputMint')}&outputMint=${q.get('outputMint')}&amount=${q.get('amount')}&slippageBps=100`, { signal: AbortSignal.timeout(15000) });
         res.writeHead(r.status, { 'content-type': 'application/json', 'cache-control': 'no-store' });
         return res.end(await r.text());
       }
       if (url.pathname === '/jup/swap-instructions' && req.method === 'POST') {
-        const body = JSON.parse(await readBody(req));
-        const r = await fetch(`${JUP}/swap-instructions`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...body, wrapAndUnwrapSol: true, dynamicComputeUnitLimit: true }), signal: AbortSignal.timeout(20000) });
+        const body = await readJson(req);
+        const qr = body?.quoteResponse;
+        if (!qr || typeof qr !== 'object' || !okMint(qr.inputMint) || !okMint(qr.outputMint) || !B58.test(body.userPublicKey || '') || !B58.test(body.destinationTokenAccount || ''))
+          return send(res, 400, { error: 'bad swap request' });
+        const r = await fetch(`${JUP}/swap-instructions`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ quoteResponse: qr, userPublicKey: body.userPublicKey, destinationTokenAccount: body.destinationTokenAccount, wrapAndUnwrapSol: true, dynamicComputeUnitLimit: true }), signal: AbortSignal.timeout(20000) });
         res.writeHead(r.status, { 'content-type': 'application/json', 'cache-control': 'no-store' });
         return res.end(await r.text());
       }

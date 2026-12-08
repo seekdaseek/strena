@@ -19,7 +19,7 @@ Live: https://strena.ochinimus.app · Repo: seekdaseek/strena · Track: Consumer
 - **Honesty:** the README lists what is not proven. The underlying close is Alpaca's 16:00 ET print, labelled as such, hidden when it disagrees with CoinGecko by more than 3%.
 
 ## Verify the claims yourself
-- `npm test` (25), `npm run test:browser` (31, needs Chrome and a CoinGecko key), `node test/localnet.mjs` (12, local validator), `node test/simulate-fund.mjs` (mainnet simulation, nothing sent), `node ops/deploy-check.mjs` (live site).
+- `npm test` (30), `npm run test:browser` (32, needs Chrome and a CoinGecko key), `node test/localnet.mjs` (12, local validator), `node test/simulate-fund.mjs` (mainnet simulation, nothing sent), `node ops/deploy-check.mjs` (live site).
 - "The link never leaves the fragment": `test/browser.mjs` logs every raw request line, referer and header the server receives and asserts the key is absent, with a positive control that deliberately leaks one.
 
 ## Compliance

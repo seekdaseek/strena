@@ -13,6 +13,18 @@ before(async () => { srv = makeServer(); await new Promise((r) => srv.listen(0, 
 after(() => srv.close());
 const post = (p, b) => fetch(base + p, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) });
 
+test('odd bodies get a 400 or 403, never a 500: not JSON, null, non-objects, swap request with foreign mints or junk keys', async () => {
+  const raw = (p, b) => fetch(base + p, { method: 'POST', headers: { 'content-type': 'application/json' }, body: b });
+  assert.equal((await raw('/rpc', 'not json')).status, 400);
+  assert.equal((await raw('/rpc', 'null')).status, 403);
+  assert.equal((await raw('/rpc', '[1,null]')).status, 403);
+  assert.equal((await raw('/jup/swap-instructions', 'zzz')).status, 400);
+  assert.equal((await post('/jup/swap-instructions', { x: 1 })).status, 400);
+  const ok = 'So11111111111111111111111111111111111111112', pk = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
+  assert.equal((await post('/jup/swap-instructions', { quoteResponse: { inputMint: ok, outputMint: 'DCfNnUWdjV33indWepahHwtwzwky1E9FANHH2P3MnP7a' }, userPublicKey: pk, destinationTokenAccount: pk })).status, 400);
+  assert.equal((await post('/jup/swap-instructions', { quoteResponse: { inputMint: ok, outputMint: pk }, userPublicKey: 'abc', destinationTokenAccount: pk })).status, 400);
+});
+
 test('rpc proxy refuses methods outside the allowlist (no airdrop, no program accounts scans)', async () => {
   for (const method of ['requestAirdrop', 'getProgramAccounts', 'getTokenLargestAccounts']) assert.equal((await post('/rpc', { jsonrpc: '2.0', id: 1, method, params: [] })).status, 403, method);
   assert.equal((await post('/rpc', [{ method: 'getBalance' }, { method: 'requestAirdrop' }])).status, 403);
