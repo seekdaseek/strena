@@ -6,7 +6,7 @@ About 300 spoken words. Bracketed values are read off the screen at recording ti
 
 [0:15] I pick Apple and five dollars. Before paying I see what my friend gets, in shares and dollars, how far the price is from CoinGecko's, a small refundable deposit, and who may hold these tokens. The key sits after the hash in the link, so no server ever receives it.
 
-[0:50] My friend opens it. [Number] of an Apple share, worth [dollars]. Apple closed at [price] on Nasdaq on [Friday], and the market is shut now, so this is Friday's close, not a live price. Thirty days of chart. Data by CoinGecko. The link also carries a little money for network fees, so they never need to buy any. The buttons stay locked until they confirm they may hold it.
+[0:50] My friend opens it. [Number] of an Apple share, worth [dollars]. Apple closed at [price] on Nasdaq on [Friday], and the market is shut now, so this is Friday's close, not a live price. Thirty days of chart. Data provided by CoinGecko. The link also carries a little money for network fees, so they never need to buy any. The buttons stay locked until they confirm they may hold it.
 
 [1:35] Three choices. Keep it: the link becomes their own account. Move it to their wallet. Or turn it into dollars. If nobody opens it, I take it back after fourteen days.
 

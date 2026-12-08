@@ -92,7 +92,7 @@ async function valueCard(sym) {
     sym: s.sym, mint: s.mint, name: s.name, ticker: s.ticker, exchange: s.exchange, kind: s.kind,
     multiplier: mult, paused: mc.paused, pricePerRaw: perRaw, sharePrice: perRaw / mult, solUsd: pr.solUsd,
     close, closeNote, market: marketStatus().open ? 'open' : 'closed', chart30: chart,
-    attribution: 'Data by CoinGecko', priceAt: pr.at,
+    attribution: 'Data provided by CoinGecko', attributionUrl: 'https://www.coingecko.com', priceAt: pr.at,
   };
 }
 
@@ -122,7 +122,7 @@ export function makeServer() {
       if (url.pathname === '/api/health') return send(res, 200, { ok: true, cgKey: !!CG_KEY, closeDb: fs.existsSync(CLOSE_DB), trace: process.env.STRENA_TRACE === '1' });
       let m;
       if ((m = /^\/api\/value\/([A-Za-z0-9]+)$/.exec(url.pathname))) return send(res, 200, await valueCard(m[1]));
-      if (url.pathname === '/api/quote-ctx') { const pr = await prices(); return send(res, 200, { solUsd: pr.solUsd, perRaw: pr.perRaw, attribution: 'Data by CoinGecko' }); }
+      if (url.pathname === '/api/quote-ctx') { const pr = await prices(); return send(res, 200, { solUsd: pr.solUsd, perRaw: pr.perRaw, attribution: 'Data provided by CoinGecko', attributionUrl: 'https://www.coingecko.com' }); }
       if (url.pathname === '/rpc' && req.method === 'POST') {
         const body = JSON.parse(await readBody(req));
         const calls = Array.isArray(body) ? body : [body];

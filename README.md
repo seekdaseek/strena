@@ -18,7 +18,7 @@ Built for the CoinGecko x Superteam Long Tail hackathon, Consumer Apps track. Th
 - `/rwas/{id}/market_chart` (apple, nvidia, spdr-s-p-500-etf-trust): 30-day tokenized price chart on the claim card.
 - `/simple/price` (SOL): converts SOL payments and costs to dollars.
 - CoinGecko RWA does not carry the underlying stock's last close. The close comes from Alpaca prices logged by our own pegwatch collector (see below) and is labelled "Nasdaq close via Alpaca", never CoinGecko.
-- "Data by CoinGecko" appears on the claim card, the quote and every footer.
+- "Data provided by CoinGecko", linked to https://www.coingecko.com, appears on the claim card, the quote, every page footer and in the `attribution` field of the API answers.
 
 ## How Solana is used
 - Token-2022 xStock mints, pinned in `lib/core.js` (same-symbol impostor mints are rejected everywhere).
@@ -33,7 +33,7 @@ Rule (`server/close.js`): the first pegwatch tick at or after 16:00 ET (within 1
 ```
 npm install
 npm run build                     # bundles web/ into public/app
-export COINGECKO_API_KEY=...      # your own key; see env.example.txt
+export COINGECKO_API_KEY=...      # your own key; see .env.example
 export CLOSE_DB=/path/to/pegwatch.backup.db   # optional; without it the card says "Close unavailable"
 npm start                         # http://127.0.0.1:3050 (set PORT to change)
 npm test                          # 25 unit and server tests, no network needed
@@ -41,7 +41,7 @@ COINGECKO_API_KEY=... CLOSE_DB=... npm run test:browser   # 31 headless-Chrome c
 ```
 ## Deploy (what runs at https://strena.ochinimus.app)
 - The server needs no npm packages (Node 22+ built-ins only; `node:sqlite` for the close). Ship `server/`, `lib/core.js`, `public/` (built with `npm run build`, never `build:dev`), `ops/`, a `package.json` with `"type":"module"`.
-- `/opt/strena/.env`: see `env.example.txt` (PORT 3049, key, `CLOSE_DB`, `RPC_URL` public). PM2 `strena` runs `server/main.js` with `--env-file`; PM2 `strena-tunnel` runs a dedicated cloudflared tunnel (`strena.yml`) to `127.0.0.1:3049`. Env changes: `pm2 delete` + `pm2 start` + `pm2 save`, never restart. Run the entry through `main.js`: under PM2 an "am I the main module" check never fires.
+- `/opt/strena/.env`: see `.env.example` (PORT 3049, key, `CLOSE_DB`, `RPC_URL` public). PM2 `strena` runs `server/main.js` with `--env-file`; PM2 `strena-tunnel` runs a dedicated cloudflared tunnel (`strena.yml`) to `127.0.0.1:3049`. Env changes: `pm2 delete` + `pm2 start` + `pm2 save`, never restart. Run the entry through `main.js`: under PM2 an "am I the main module" check never fires.
 - cron `*/15 * * * * /opt/strena/ops/refresh-close.sh` writes the pegwatch `.backup` copy the server reads.
 - Health: `node ops/deploy-check.mjs [url]` checks `/api/health`, three CoinGecko-backed value routes, the Jupiter proxy, the RPC allowlist, headers and that the bundle is the production one. It exits 1 and prints FAIL lines on any problem.
 - Fork proof (no money): `node scripts/fork-prep.mjs <dir>/fork-accounts.json` then `scripts/fork-run.sh <dir> <dir>/proof.txt` (needs solana-test-validator, network for the snapshot and Jupiter quotes).

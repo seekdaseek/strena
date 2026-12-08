@@ -70,7 +70,7 @@ function stepCheck() {
       row('Price difference vs CoinGecko', (q.lossPct <= 0 ? 'none (' + (-q.lossPct).toFixed(2) + '% better)' : q.lossPct.toFixed(2) + '% (' + fmtUsd(q.paidUsd - q.got) + ')'), tooLossy ? 'bad' : ''),
       row('Gift account deposit, returned on refund or send', '≈ ' + fmtUsd(dep)),
       row('Fees budget inside the gift, leftover goes back to you', '≈ ' + fmtUsd(bud)),
-      el('p', { class: 'muted small' }, 'Data by CoinGecko. Price per share ', fmtUsd(S.val.sharePrice), '. Unclaimed gifts can be returned to you after ', REFUND_DAYS, ' days.')),
+      el('p', { class: 'muted small' }, 'Data provided by ', el('a', { href: 'https://www.coingecko.com', target: '_blank', rel: 'noopener noreferrer' }, 'CoinGecko'), '. Price per share ', fmtUsd(S.val.sharePrice), '. Unclaimed gifts can be returned to you after ', REFUND_DAYS, ' days.')),
     tooLossy ? el('p', { class: 'warn' }, `This price is more than ${MAX_LOSS_PCT}% worse than the market price, so strena will not fund it. Try again in a minute or pick a smaller amount.`) : '',
     el('div', { class: 'elig' }, el('b', {}, 'Who may receive this'), el('p', {}, ELIGIBILITY_TEXT),
       el('label', { class: 'tick' }, el('input', { type: 'checkbox', id: 'eligGiver', onchange: (e) => { $('#payBtn').disabled = !e.target.checked || tooLossy; } }), 'I confirm my friend is not in one of those places and I accept that the issuer can pause, freeze or take back the token.')),

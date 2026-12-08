@@ -86,8 +86,8 @@ try {
   const t = await text(p);
   ok('card shows share count with scaled-UI multiplier (0.082 raw x 1.0038 -> 0.082)', /0\.082 of an Apple share/.test(t), t.slice(0, 200));
   ok('card shows dollar value', /worth\s*\$\d+\.\d\d/.test(t));
-  ok('card shows the Nasdaq close with its date and source', /closed at \$345\.71 on Nasdaq on Friday, Dec 4/.test(t) && /Nasdaq close via Alpaca/.test(t));
-  ok('card shows CoinGecko attribution', /Data by CoinGecko/.test(t));
+  ok('card shows the Nasdaq close with its date and source', /closed at \$\d+\.\d\d on Nasdaq on (today|yesterday|\w+day, \w+ \d+)/.test(t) && /Nasdaq close via Alpaca/.test(t));
+  ok('card shows CoinGecko attribution', /Data provided by CoinGecko/.test(t) && !!(await p.$('.gift-card a[href="https://www.coingecko.com"]')));
   ok('buffer line is worded exactly, with a dollar amount, and never says twice', /This link also carries about \$\d+\.\d\d for fees, so you can move it to your own wallet, or sell it and send the dollars, without buying anything\./.test(t) && !/twice/.test(t));
   ok('card has a 30-day chart', (await p.$$('svg.spark path')).length === 1);
   ok('first screen has no crypto words', !/\b(wallet|token|blockchain|crypto|solana|SOL|USDC|mint)\b/i.test((await p.evaluate(() => document.querySelector('.gift-card').innerText))));

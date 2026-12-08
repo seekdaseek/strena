@@ -54,7 +54,7 @@ function view() {
         v.close ? el('p', {}, `${st.name === 'S&P 500 fund' ? 'The fund (SPY)' : st.name} closed at `, el('b', {}, fmtUsd(v.close.price)), ` on ${st.exchange} on ${when(v)}.`, el('span', { class: 'muted small' }, ' ' + v.close.label)) : el('p', { class: 'muted' }, 'Close unavailable right now.'),
         el('p', { class: 'market ' + v.market }, v.market === 'open' ? 'The stock market is open now.' : `The stock market is shut right now. The value above is the latest price of this digital version, which trades all weekend and will move when Wall Street opens${v.close ? ' (last close shown above)' : ''}.`),
         chartSvg(v.chart30), v.chart30?.length ? el('p', { class: 'muted small' }, '30 days') : '',
-        el('p', { class: 'muted small' }, 'Data by CoinGecko'),
+        el('p', { class: 'muted small' }, 'Data provided by ', el('a', { href: 'https://www.coingecko.com', target: '_blank', rel: 'noopener noreferrer' }, 'CoinGecko')),
       ));
   }
   if (S.usdc?.raw > 0n) kids.push(el('section', { class: 'card' }, el('h2', {}, 'Dollars: ' + fromBaseUnits(S.usdc.raw, 6) + ' USDC'), el('p', { class: 'muted small' }, 'A digital dollar that always equals one US dollar.')));

@@ -13,7 +13,7 @@ for (const sym of ['AAPLx', 'NVDAx', 'SPYx']) {
   const v = await get('/api/value/' + sym);
   const j = v.j;
   check(`GET /api/value/${sym} (CoinGecko-backed) returns a sane price`, v.r?.status === 200 && j?.pricePerRaw > 1 && j?.sharePrice > 1 && j?.multiplier > 0.99 && j?.multiplier < 1.1, v.err || v.t?.slice(0, 160));
-  check(`${sym} carries attribution, a 30-day chart and a market state`, j?.attribution === 'Data by CoinGecko' && Array.isArray(j?.chart30) && j.chart30.length >= 20 && ['open', 'closed'].includes(j?.market), JSON.stringify({ a: j?.attribution, n: j?.chart30?.length, m: j?.market }));
+  check(`${sym} carries attribution, a 30-day chart and a market state`, j?.attribution === 'Data provided by CoinGecko' && j?.attributionUrl === 'https://www.coingecko.com' && Array.isArray(j?.chart30) && j.chart30.length >= 20 && ['open', 'closed'].includes(j?.market), JSON.stringify({ a: j?.attribution, n: j?.chart30?.length, m: j?.market }));
   check(`${sym} price is fresh (< 5 min old)`, j?.priceAt && Date.now() - j.priceAt < 300_000, String(j?.priceAt));
   if (j?.close) check(`${sym} close is dated and labelled via Alpaca`, /^\d{4}-\d\d-\d\d$/.test(j.close.date) && /via Alpaca$/.test(j.close.label), JSON.stringify(j.close));
   else console.log(`note ${sym}: close hidden (${j?.closeNote}) - acceptable only if the backup is stale or the market just opened`);

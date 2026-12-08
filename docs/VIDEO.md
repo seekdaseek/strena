@@ -14,7 +14,7 @@ No real-money mainnet gift exists unless funding appears before the recording (t
 ## Shots
 0:00 to 0:15 The idea. Home page, headline visible 3 seconds. Slow scroll to the three stocks and the $5 minimum.
 0:15 to 0:50 The giver. Pick Apple, $5. Show the quote: shares received, value, price difference against CoinGecko, the refundable deposit, the fee budget, the eligibility line. Do not press pay unless funded.
-0:50 to 1:35 The receiver. Private window, the link. The card: "worth $X", shares in plain words, the last close with its date and source, "market is closed" on the weekend, the 30-day chart, "Data by CoinGecko". Show the eligibility tick locking the buttons. Point out the address bar fragment (the key) and say it never reaches the server.
+0:50 to 1:35 The receiver. Private window, the link. The card: "worth $X", shares in plain words, the last close with its date and source, "market is closed" on the weekend, the 30-day chart, "Data provided by CoinGecko". Show the eligibility tick locking the buttons. Point out the address bar fragment (the key) and say it never reaches the server.
 1:35 to 2:00 Three choices. Keep (the link becomes the receiver's own, with the save-this-link warning), Send to my wallet, Turn into dollars. Say each in one line; do not execute without funds.
 2:00 to 2:30 The proof. Open docs/proof/fork-lifecycle.txt: the header (what it proves and does not), then scroll the PASS list, 19 of 19, and one transaction with balances before and after.
 2:30 to 2:40 Close. The not-done list on screen: real mainnet gift, wallet signing on device. Repo and the live link.
