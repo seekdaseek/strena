@@ -43,3 +43,4 @@ Evidence scripts here: g1.mjs (mint extensions), g2.mjs (Jupiter vs CoinGecko, r
 - Bug found on the device: CSP connect-src 'self' blocked the MWA localhost probe and websocket (Chrome 158 prompt dead). Fixed (connect-src adds http://localhost ws://localhost:*), test added, pm2 delete/start/save, deploy check passed.
 - Unplayable first recordings (SIGTERM on screenrecord, no moov): redone with a clean stop.
 - Seed Vault asked Approve only, no fingerprint. The connect sheet offers several accounts; only the natX card was used, never the treasury card.
+- Dec 8 submission prep: audit recheck (N1-N6 fixed), attribution, .env.example, scrub clean, voiceover 347 words, SUBMISSION rewritten. Commits 7e0b182, b1e4d1a.
