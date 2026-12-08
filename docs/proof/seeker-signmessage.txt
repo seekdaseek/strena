@@ -1,0 +1,44 @@
+STRENA, GIFT-KEY SIGNATURE DETERMINISM ON SEED VAULT (SEEKER)
+Date: Dec 8 2026, about 16:05 to 16:16 UTC. No money, no transaction: only the domain-bound key message was signed.
+
+WHAT WAS TESTED
+  Device: Solana Seeker (model seeker), wallet = Seed Vault via Mobile Wallet Adapter, account natX (shown as ASCQ...natX).
+  Browser: Brave on the Seeker, page https://strena.ochinimus.app/selftest.html (the real domain, so the domain guard passes).
+  The page asks the wallet for the same message the giver page uses (GIFT_KEY_MESSAGE(address), domain strena.ochinimus.app, version 1),
+  derives gift keys #0 and #1 exactly as the app does (deriveMaster, deriveClaimKeypair) and shows ONLY the first 16 hex characters
+  of sha256(signature), sha256(secret key #0) and sha256(secret key #1). No key or signature is shown or logged.
+
+RESULT: DETERMINISTIC
+  Every one of the 6 signings gave the same three hashes:
+    signature  75ec1e59500da283
+    key0       12cda50dd6e6b699
+    key1       4541b28045aecf02
+  Session A: sign, sign, Disconnect, reconnect (MWA authorize again), sign        -> 3 runs identical
+  Session B: page reloaded in a fresh Brave process, connect, sign, sign, Disconnect, reconnect, sign -> 3 runs identical
+  Sessions A and B also match each other, so the keys survive a page reload and a browser restart.
+  (The page labels the post-reconnect run "sign #4" because its counter included the disconnect marker row, and the old build
+   printed "RUNS DIFFER" for the same reason: its check compared the marker row too. Fixed afterwards; the hashes above are what count.
+   The cached old bundle was still shown in session B, which is why the recording also shows "RUNS DIFFER" under identical hashes.)
+
+EVIDENCE
+  docs/proof/seeker-signmessage.mp4  screen recording of session B (adb screenrecord, 132 s, shrunk to 400 px wide)
+  docs/proof/seeker-signmessage-final.png  final screen of session B showing the hashes
+  The recording shows the Seed Vault prompts; at no point did the wallet ask for a fingerprint for this signature, only for Approve.
+
+THE ACCOUNT CHOICE
+  Seed Vault offers several accounts on the connect sheet. Only the natX card (DAPP) was approved; the treasury account was not used.
+
+WHAT THIS DOES AND DOES NOT PROVE
+  Proves: Seed Vault (natX) returns the same ed25519 signature for the same message every time, across reconnects, page reloads and
+  a browser restart, so the giver can always re-derive a gift key and refund. ed25519 is deterministic by design; this shows the
+  wallet does not add randomness or per-session state.
+  Does not prove: other wallets (Phantom, Solflare, Backpack, desktop or mobile), a different Seed Vault account, or signing a real
+  transaction on the device (the full gift lifecycle on a phone is still untested; the fork run covers the transactions off-device).
+  Also not tested: another browser version (Chrome 158 on the same phone was only used for the failed first attempt below).
+
+A REAL BUG THIS TEST FOUND (fixed, deployed)
+  First attempt, Chrome 158: tapping Connect showed "Allow connections to your wallet" and "Continue to Allow" did nothing.
+  Cause: our Content-Security-Policy said connect-src 'self', which blocks the wallet library's fetch("http://localhost") probe and the
+  ws://localhost websocket before the browser can show its permission box. This would have broken wallet connect on every Android browser.
+  Fix: connect-src 'self' http://localhost ws://localhost:* (server/server.js, test in test/server.test.js), deployed with pm2
+  delete/start/save. After the fix the browser's own permission box appeared and the wallet connected.

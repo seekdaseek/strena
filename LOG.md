@@ -37,3 +37,9 @@ Evidence scripts here: g1.mjs (mint extensions), g2.mjs (Jupiter vs CoinGecko, r
 - Keep now sends the old account's deposit to the gift key, then sweeps everything into the kept key (fee buffer ~0.0046 SOL, 4.59M lamports on the fork). Card shows the buffer in plain words.
 - Fork-only airdrop after Keep removed. Fork run 26/26: kept NVDAx sends onward; kept SPYx turns into USDC and the USDC is sent out; no SOL added after the giver's airdrop.
 - Consumer listing form read live via Earn API: same 7 fields/order as Agents; SUBMISSION-consumer.md matches. VOICEOVER trimmed to ~300 words.
+
+## Dec 8 2026 ~16:15 UTC, Seeker signMessage test
+- Added /selftest.html (hashes only). Seeker + Seed Vault (natX) via MWA in Brave: 6 signings, all identical (signature 75ec1e59500da283, key0 12cda50dd6e6b699, key1 4541b28045aecf02 as sha256 prefixes), across reconnect, reload and browser restart. Proof + recording in docs/proof/seeker-signmessage.*
+- Bug found on the device: CSP connect-src 'self' blocked the MWA localhost probe and websocket (Chrome 158 prompt dead). Fixed (connect-src adds http://localhost ws://localhost:*), test added, pm2 delete/start/save, deploy check passed.
+- Unplayable first recordings (SIGTERM on screenrecord, no moov): redone with a clean stop.
+- Seed Vault asked Approve only, no fingerprint. The connect sheet offers several accounts; only the natX card was used, never the treasury card.

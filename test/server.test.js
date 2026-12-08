@@ -80,3 +80,10 @@ test('F1: a real Monday move does not hide the Friday close (NVDAx Dec 4-7 case)
 test('F2: health reports tracing off by default', async () => {
   assert.equal((await (await fetch(base + '/api/health', { headers: { 'cf-connecting-ip': '9.9.9.9' } })).json()).trace, false);
 });
+
+test('CSP lets the Mobile Wallet Adapter reach the wallet on localhost (http probe + websocket) and nothing else', async () => {
+  const r = await fetch(base + '/'); const csp = r.headers.get('content-security-policy');
+  assert.match(csp, /connect-src 'self' http:\/\/localhost ws:\/\/localhost:\*;/);
+  const cs = csp.match(/connect-src ([^;]*);/)[1].split(' ');
+  assert.deepEqual(cs, ["'self'", 'http://localhost', 'ws://localhost:*']);
+});
