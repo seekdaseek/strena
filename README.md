@@ -6,12 +6,23 @@ Built for the CoinGecko x Superteam Long Tail hackathon, Consumer Apps track. Th
 
 > **Who may hold xStocks.** Not available to people in the United States, the United Kingdom, Canada or Australia, or in sanctioned places, and not to US persons. The issuer (Backed) can pause, freeze or take back tokens in any account, so a gift can be stopped by the issuer. Issuer terms apply. This is a gift of a digital token that tracks a stock, not the share, and not financial advice. Both the giver (before paying) and the receiver (before opening) must confirm this.
 
-## Screenshots
-Phone-width captures. The page, the CoinGecko values and the Jupiter quote are live; the chain is mocked (a gift holding that does not exist on mainnet), because no real-money gift has been made (see "Not proven yet").
+## Example gift (try it without money)
+No real-money gift exists yet (see "Not proven yet"), so the live site has an **Example gift** button on the home page, which opens `/claim#example`. It shows a fixed gift (0.014 of an Apple share, taken from the fork lifecycle run) at today's live price, under a banner on every view: "Example gift, not real money". Keep it, Move it and Turn it into dollars build the same transactions as a real claim (the live Jupiter quote included), check them locally, and stop with "Example: nothing sent". No wallet is listed or connected, and the example connection refuses every send, simulate and airdrop call. The example account does not exist on mainnet, so the transactions are checked locally, not simulated on chain.
 
-![Claim card on the live site: share count, worth, last close, 30-day chart, "Data provided by CoinGecko", fee buffer line](docs/screenshots/claim-card-live.png)
-![Giver page: pick Apple and $5, price check against CoinGecko, deposit, fee budget](docs/screenshots/giver-quote.png)
-![Claim page after Keep: the gift now sits on a key only the friend holds](docs/screenshots/claim-kept.png)
+## Screenshots
+None of these shows a real-money gift: none exists. What is live and what is not is stated under each.
+
+![Claim card](docs/screenshots/claim-card-live.png)
+*Claim card. The page, the CoinGecko value, the close and the chart are live from https://strena.ochinimus.app; the gift itself is mocked at /rpc. Not a mainnet gift.*
+
+![Giver page](docs/screenshots/giver-quote.png)
+*Giver page and price check. A local test server with a mocked chain and a test wallet; the CoinGecko price and the Jupiter quote are live. Not live mainnet, nothing was paid.*
+
+![Claim page after Keep](docs/screenshots/claim-kept.png)
+*Claim page after Keep. A local test server with a fully mocked chain. Not live mainnet.*
+
+![Example gift](docs/screenshots/example-card.png)
+*Example gift mode on a local test server: a fixed example under the banner "Example gift, not real money", with live CoinGecko data. Not a mainnet gift.*
 
 ## Built during the hackathon
 The whole project is new. The first commit is dated 7 December 2026, after the 1 December start; nothing was carried over except the pattern of a server-side CoinGecko client.
@@ -46,8 +57,8 @@ npm run build                     # bundles web/ into public/app
 export COINGECKO_API_KEY=...      # your own key; see .env.example
 export CLOSE_DB=/path/to/pegwatch.backup.db   # optional; without it the card says "Close unavailable"
 npm start                         # http://127.0.0.1:3050 (set PORT to change)
-npm test                          # 30 unit and server tests, no network needed
-COINGECKO_API_KEY=... CLOSE_DB=... npm run test:browser   # 32 headless-Chrome checks (needs Google Chrome)
+npm test                          # 34 unit and server tests, no network needed
+COINGECKO_API_KEY=... CLOSE_DB=... npm run test:browser   # 40 headless-Chrome checks (needs Google Chrome)
 ```
 ## Deploy (what runs at https://strena.ochinimus.app)
 - The server needs no npm packages (Node 22+ built-ins only; `node:sqlite` for the close). Ship `server/`, `lib/core.js`, `public/` (built with `npm run build`, never `build:dev`), `ops/`, a `package.json` with `"type":"module"`.

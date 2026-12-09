@@ -52,6 +52,7 @@ async function newPage(browser, state, log) {
   const handler = state ? mockRpc(state) : null;
   page.on('request', (req) => {
     log?.push({ url: req.url().split('#')[0], method: req.method(), post: req.postData() || '', referer: req.headers().referer || '' });
+    if (state?.passthrough && new URL(req.url()).pathname === '/rpc' && state.passthrough.includes(JSON.parse(req.postData() || '{}').method)) return req.continue();
     if (handler && new URL(req.url()).pathname === '/rpc') return req.respond({ status: 200, contentType: 'application/json', body: handler(req) });
     req.continue();
   });
@@ -163,5 +164,38 @@ try {
   await g.waitForFunction(() => /only asks for this signature on strena\.ochinimus\.app/.test(document.querySelector('#toast')?.textContent || ''), { timeout: 8000 });
   ok('giver page refuses to request the key signature off the real domain', true);
   await g.close();
+
+  // 5. Example gift mode: a fixed example, same builders, stops before anything is sent
+  {
+    const L = []; const st = { lamports: 0, raw: 0n, usdc: 0n, symIdx: 0, sent: [], passthrough: ['getAccountInfo'] }; // Jupiter's lookup tables are read from the real chain through the local server
+    const h = await newPage(browser, st, []);
+    await h.goto('http://127.0.0.1:3961/'); await h.waitForSelector('#example-link');
+    ok('home page has an "Example gift" button that opens /claim#example', (await h.$eval('#example-link', (a) => a.textContent + '|' + a.getAttribute('href'))) === 'Example gift|/claim#example');
+    await h.close();
+    const p = await newPage(browser, st, L);
+    const banner = () => p.$eval('#example-banner', (b) => b.textContent).catch(() => null);
+    await p.goto('http://127.0.0.1:3961/claim.html#example'); await p.waitForSelector('.gift-card', { timeout: 20000 });
+    ok('example claim card shows the fixed gift with a live value and the banner', /of an Apple share/.test(await text(p)) && /worth\s*\$\d+\.\d\d/.test(await text(p)) && (await banner()) === 'Example gift, not real money');
+    await p.screenshot({ path: SHOTS + 'example-card.png', fullPage: true });
+    await p.click('#tick');
+    await p.evaluate(() => [...document.querySelectorAll('.act')].find((b) => b.textContent === 'Keep it').click());
+    await p.waitForFunction(() => /Example: nothing sent/.test(document.body.innerText), { timeout: 20000 });
+    ok('Keep builds the real transaction and says "Example: nothing sent", banner still shown', (await banner()) === 'Example gift, not real money' && /3 steps/.test(await text(p)) && !/Your new private link/.test(await text(p)), (await text(p)).slice(-300));
+    await p.reload(); await p.waitForSelector('.gift-card'); await p.click('#tick');
+    await p.evaluate(() => [...document.querySelectorAll('.act')].find((b) => b.textContent === 'Move it to my own account').click());
+    await p.waitForSelector('.form input');
+    ok('Move form lists no wallet and offers an example address', (await p.$$('.form .ghost')).length === 0 && (await p.$eval('.form input', (i) => i.value.length)) >= 32);
+    await p.evaluate(() => [...document.querySelectorAll('.form button')].find((b) => b.textContent === 'Send it').click());
+    await p.waitForFunction(() => /Example: nothing sent/.test(document.body.innerText), { timeout: 20000 });
+    ok('Move says "Example: nothing sent", banner still shown', (await banner()) === 'Example gift, not real money');
+    await p.reload(); await p.waitForSelector('.gift-card'); await p.click('#tick');
+    await p.evaluate(() => [...document.querySelectorAll('.act')].find((b) => b.textContent === 'Turn it into dollars').click());
+    await p.waitForFunction(() => /Example: nothing sent|did not go through/.test(document.body.innerText), { timeout: 40000 });
+    ok('Turn into dollars runs the live Jupiter quote and swap build and says "Example: nothing sent"', /Example: nothing sent/.test(await text(p)) && /Jupiter swap/.test(await text(p)), (await text(p)).slice(-300));
+    const sends = L.filter((l) => l.url.endsWith('/rpc') && /sendTransaction|simulateTransaction|requestAirdrop/.test(l.post));
+    ok('example mode sent no sendTransaction, simulateTransaction or airdrop to the chain, and the mock saw no sent transaction (' + L.length + ' requests)', sends.length === 0 && st.sent.length === 0);
+    ok('example mode made no wallet or connection UI', (await p.$$('.wallet, .pill')).length === 0);
+    await p.close();
+  }
 } finally { await browser.close(); s1.kill(); s2.kill(); }
 console.log(`\n${pass} browser checks passed`);
