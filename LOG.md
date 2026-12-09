@@ -44,3 +44,4 @@ Evidence scripts here: g1.mjs (mint extensions), g2.mjs (Jupiter vs CoinGecko, r
 - Unplayable first recordings (SIGTERM on screenrecord, no moov): redone with a clean stop.
 - Seed Vault asked Approve only, no fingerprint. The connect sheet offers several accounts; only the natX card was used, never the treasury card.
 - Dec 8 submission prep: audit recheck (N1-N6 fixed), attribution, .env.example, scrub clean, voiceover 347 words, SUBMISSION rewritten. Commits 7e0b182, b1e4d1a.
+- Dec 9: Example gift mode live (lib/example.js, claim#example), test/example-live.mjs passes, VOICEOVER 340 words, README captions say what is live.
